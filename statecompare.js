@@ -1,4 +1,4 @@
-// View 1: the comparison of the selected states (Ctrl+click on the map adds a state), under the slider.
+// View 1: the comparison of the selected states (a click on the map adds a state), under the slider.
 // One line chart for each metric shown: a line for each selected state, on the same scale, over the years
 // of the slider (from its first to its last year; with one year, a dot for each state).
 // Libraries: d3 v7 (global object d3), loaded in index.html.
@@ -9,6 +9,9 @@ export const STATE_COLORS = [ "#6a4ce2", "#008a17", "#f2a600", "#ee7fac", "#00b8
 
 export const MAX_STATES = STATE_COLORS.length;
 
+// the dashed line: all the selected states together
+let TOTAL = { name: "Total", color: "#1a1a19", dashed: true };
+
 let CHART_HEIGHT = 220,
     CHART_MARGIN = { top: 14, right: 16, bottom: 24, left: 42 },
     INK = "#1a1a19";
@@ -18,7 +21,7 @@ let CHART_HEIGHT = 220,
 //   getYears()        [ first, last ] year of the data
 //   getTimeline()     [ first, last ] year of the slider (in compare mode, the years in between too)
 //   getShownMetrics() the metrics ticked in the view (deaths and/or events)
-//   getName(code), getColor(code), formatNumber, moveTooltip, hideTooltip, onRemove(code)
+//   getName(code), getColor(code), formatNumber, moveTooltip, hideTooltip, onRemove(code), onHover(code)
 export function createStateCompare(root, source) {
     let section = root.select(".stateCompare"),
         legend = section.select(".stateLegend"),
@@ -61,26 +64,37 @@ export function createStateCompare(root, source) {
         }));
 
         drawLegend(states);
-        section.select(".stateCompareNote").text(cumulative ? "Added up from " + source.getTimeline()[0] + "." : "Year by year.");
+        let [ firstYear, lastYear ] = source.getTimeline();
+
+        section.select(".stateCompareNote").text(!cumulative ? "Year by year."
+            : firstYear === lastYear ? "Added up from " + source.getFullTimeline()[0] + ", the selected year is marked." : "Added up from " + firstYear + ".");
 
         // the charts are drawn again: the height stays while they are, so the page does not shrink and
         // jump back up (measuring the width in between makes the browser lay the page out)
         charts.style("min-height", charts.node().offsetHeight + "px");
         charts.text("");
         source.getShownMetrics().forEach(metric => drawChart(states, metric));
+        applyHighlight();
         charts.style("min-height", null);
     }
 
     // the names with the colour of their line; the x takes a state out of the comparison
     function drawLegend(states) {
         let items = legend.text("").selectAll("span")
-            .data(states)
+            .data(states.concat(TOTAL))
             .join("span")
                 .attr("class", "stateKey");
 
-        items.append("i").style("background", d => d.color);
+        // hovering a name highlights the state in the maps and the heatmap too
+        items.filter(d => !d.dashed)
+            .on("mouseenter", (e, d) => source.onHover(d.code))
+            .on("mouseleave", () => source.onHover(null));
+
+        items.append("i").style("background", d => d.dashed ? "repeating-linear-gradient(90deg, " + INK + " 0 5px, transparent 5px 8px)" : d.color);
         items.append("span").text(d => d.name);
-        items.append("button")
+
+        // the total is not a state: nothing to take out
+        items.filter(d => !d.dashed).append("button")
             .attr("type", "button")
             .attr("aria-label", d => "Take " + d.name + " out of the comparison")
             .text("×")
@@ -88,10 +102,18 @@ export function createStateCompare(root, source) {
     }
 
     function drawChart(states, metric) {
-        let [ first, last ] = source.getTimeline(),
-            years = d3.range(first, last + 1);
+        let [ first, last ] = source.getTimeline();
 
-        let series = states.map(state => {
+        // one year alone has no line: the chart shows every year and marks the selected one
+        let markedYear = first === last ? first : null;
+
+        if ( markedYear !== null ) {
+            [ first, last ] = source.getFullTimeline();
+        }
+
+        let years = d3.range(first, last + 1);
+
+        let picked = states.map(state => {
             let byYear = d3.group(state.events, d => d.year);
 
             let sum = 0;
@@ -103,6 +125,12 @@ export function createStateCompare(root, source) {
                     return { year: year, value: cumulative ? sum : metric.getValue(byYear.get(year) || []) };
                 })
             };
+        });
+
+        // the states are different places: the total is the sum of their lines
+        let series = picked.concat({
+            state: TOTAL,
+            values: years.map((year, i) => ({ year: year, value: d3.sum(picked, s => s.values[i].value) }))
         });
 
         let block = charts.append("div").attr("class", "stateChart");
@@ -125,7 +153,7 @@ export function createStateCompare(root, source) {
             base = CHART_HEIGHT - CHART_MARGIN.bottom;
 
         // one year has no width: it goes in the middle
-        let x = d3.scaleLinear().domain(first === last ? [ first - 1, last + 1 ] : [ first, last ]).range([ left, right ]),
+        let x = d3.scaleLinear().domain([ first, last ]).range([ left, right ]),
             y = d3.scaleLinear()
                 .domain([ 0, d3.max(series, s => d3.max(s.values, d => d.value)) || 1 ])
                 .nice(4)
@@ -147,22 +175,43 @@ export function createStateCompare(root, source) {
         svg.append("g").selectAll("path")
             .data(series)
             .join("path")
+                .attr("class", "stateLine")
                 .attr("d", d => line(d.values))
                 .attr("fill", "none")
                 .attr("stroke", d => d.state.color)
+                .attr("stroke-dasharray", d => d.state.dashed ? "6 4" : null)
                 .attr("stroke-width", 2)
                 .attr("stroke-linejoin", "round");
 
-        // one year draws no line: a dot for each state
-        if ( years.length === 1 ) {
-            svg.append("g").selectAll("circle")
+        // the selected years (one in Single mode, two in Compare mode): a vertical line,
+        // a dot on each line and the year on top
+        let marked = markedYear !== null ? [ markedYear ] : source.isCompare() ? [ first, last ] : [];
+
+        marked.forEach(year => {
+            let mark = svg.append("g").attr("class", "yearMark");
+            let i = year - first;
+
+            mark.append("line")
+                .attr("x1", x(year)).attr("x2", x(year))
+                .attr("y1", top).attr("y2", base)
+                .attr("stroke", INK).attr("stroke-width", 1).attr("stroke-dasharray", "2 3").attr("opacity", 0.5);
+            mark.selectAll("circle")
                 .data(series)
                 .join("circle")
-                    .attr("cx", x(first))
-                    .attr("cy", d => y(d.values[0].value))
-                    .attr("r", 4)
-                    .attr("fill", d => d.state.color);
-        }
+                    .attr("cx", x(year))
+                    .attr("cy", d => y(d.values[i].value))
+                    .attr("r", 4.5)
+                    .attr("fill", d => d.state.color)
+                    .attr("stroke", "#fcfcfb")
+                    .attr("stroke-width", 2);
+            mark.append("text")
+                .attr("x", x(year))
+                .attr("y", top - 4)
+                .attr("text-anchor", year === last && marked.length > 1 ? "end" : year === first && marked.length > 1 ? "start" : "middle")
+                .attr("font-size", 11)
+                .attr("fill", INK)
+                .text(year);
+        });
 
         // the hovered year: a vertical line, a dot on each line and every value in the tooltip
         let hover = svg.append("g").style("display", "none");
@@ -216,5 +265,18 @@ export function createStateCompare(root, source) {
         return years.filter(year => year % every === 0 || years.length === 1);
     }
 
-    return { update };
+    // the state hovered anywhere in the view: its line stays, the others fade (the total stays)
+    let highlighted = null;
+
+    function applyHighlight() {
+        charts.selectAll("path.stateLine")
+            .attr("stroke-opacity", d => highlighted === null || d.state.dashed || d.state.code === highlighted ? 1 : 0.15);
+    }
+
+    function highlight(code) {
+        highlighted = code;
+        applyHighlight();
+    }
+
+    return { update, highlight };
 }

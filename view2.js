@@ -3,8 +3,8 @@
 // Pipeline: load data -> preprocess -> draw -> interaction.
 // Libraries: d3 v7 (global object d3), loaded in index.html.
 
-let NET_WIDTH = 640,
-    NET_HEIGHT = 520,
+let NET_WIDTH = 720,
+    NET_HEIGHT = 640,
     MAP_WIDTH = 620,
     MAP_HEIGHT = 600,
     PLAY_SPEED = 900,
@@ -13,6 +13,7 @@ let NET_WIDTH = 640,
 // people who asked their system for less motion get the changes instantly
 import { enableTrackClick } from "./slider.js";
 import { createCompare } from "./compare.js";
+import { createRivals } from "./rivals.js";
 
 // every view looks for its elements inside its own part of the page
 let root = d3.select("#view2");
@@ -27,9 +28,11 @@ let MAX_PRECISION = 3;
 // long names shortened in the labels
 let SHORT_NAMES = new Map([ [ "Comando Vermelho", "CV" ] ]);
 
-// the typical year of a place, from the first year of the range (light) to the last (dark),
-// with the same blues as View 1
-let YEAR_COLORS = [ "#9ec5f4", "#5598e7", "#256abf", "#0d366b" ];
+// colour of the places (the blue of the deaths in View 1)
+let PLACE_COLOR = "#256abf";
+
+// a group that is not in the chart under the slider
+let NODE_COLOR = "#77766f";
 
 // size of the places: the area of the dot is the number of deaths and nothing else, so
 // the dots of any two selections can be compared (Fortaleza, the largest, has about 1,500 deaths)
@@ -49,14 +52,14 @@ let events = [],
     startYear,
     endYear,
     singleYear = false,
-    selection = null,
+    graphGroups = [],
     selectedState = null,
     playTimer = null,
     // while playing: the position of the handle (a fractional year)
     playPosition = null,
-    // the range being played (or paused) in Range mode: the slider keeps showing it while
-    // the map and the network show one year of it at a time
-    playRange = null;
+    // the number of years after the first one in the window being played: 0 in Single mode,
+    // in Range mode the period keeps its width and slides to the right
+    playWidth = 0;
 
 // while playing, a dot keeps the size of its year and only changes in the middle of the
 // way to the next year (this part of the year), so each year can be read before it changes
@@ -66,13 +69,15 @@ let MORPH_SHARE = 0.5;
 // when the filters remove it and bring it back
 let nodeById = new Map();
 
-// the chart under the slider (see compare.js)
-let compare = null;
+// the chart under the slider (see compare.js) and the list of rivals of a group (see rivals.js)
+let compare = null,
+    rivals = null;
 
 let simulation,
     linkLayer,
     hitLayer,
     nodeLayer,
+    nameLayer,
     dotLayer,
     labelLayer,
     statePaths,
@@ -150,22 +155,16 @@ function getVisibleEvents() {
     return getTypeEvents().filter(d => d.year >= startYear && d.year <= endYear);
 }
 
-// true if the event is part of the selected conflict, or of any conflict of the selected group
+// true if the event is a conflict between two groups of the graph (the same ones as the links)
 function inSelection(d) {
-    if ( selection === null ) {
-        return false;
-    }
-    if ( selection.type === "all" ) {
-        return true;
-    }
-    return selection.items.some(item => item.type === "link"
-        ? linkKey(d.sideA, d.sideB) === item.key
-        : d.sideA === item.id || d.sideB === item.id);
+    return graphGroups.includes(d.sideA) && graphGroups.includes(d.sideB);
 }
 
-// links: one per conflict pair, nodes: one per group, both with the deaths in the range
+// nodes: the groups added to the graph; links: every conflict between two of them (in the range)
 function buildGraph() {
-    let links = d3.rollups(getVisibleEvents(),
+    let visible = getVisibleEvents();
+
+    let links = d3.rollups(visible.filter(d => graphGroups.includes(d.sideA) && graphGroups.includes(d.sideB)),
         group => ({
             key: linkKey(group[0].sideA, group[0].sideB),
             source: group[0].sideA,
@@ -177,27 +176,23 @@ function buildGraph() {
         d => linkKey(d.sideA, d.sideB))
         .map(d => d[1]);
 
-    let deathsByGroup = new Map();
-    let conflictsByGroup = new Map();
-
-    links.forEach(link => {
-        [ link.source, link.target ].forEach(name => {
-            deathsByGroup.set(name, (deathsByGroup.get(name) || 0) + link.deaths);
-            conflictsByGroup.set(name, (conflictsByGroup.get(name) || 0) + 1);
-        });
-    });
-
-    let nodes = Array.from(deathsByGroup, ([ name, deaths ]) => {
+    // the numbers of a group count all its conflicts, not only the ones with the groups of the graph
+    // (zoomed into a state, the groups without events there are left out, so no name is left alone
+    // on the graph; they come back with Back to Brazil)
+    let shown = graphGroups.filter(name => selectedState === null || visible.some(d => d.sideA === name || d.sideB === name));
+    let nodes = shown.map(name => {
         if ( !nodeById.has(name) ) {
             nodeById.set(name, newNode(name));
         }
-        let node = nodeById.get(name);
-        node.deaths = deaths;
-        node.conflicts = conflictsByGroup.get(name);
+        let node = nodeById.get(name),
+            mine = visible.filter(d => d.sideA === name || d.sideB === name);
+
+        node.deaths = d3.sum(mine, d => d.deaths);
+        node.conflicts = new Set(mine.map(d => linkKey(d.sideA, d.sideB))).size;
         return node;
     });
 
-    // sizes relative to the largest group and conflict in the range, like the sketch
+    // sizes relative to the largest group and conflict of the graph
     let nodeRadius = d3.scaleSqrt()
         .domain([ 0, d3.max(nodes, d => d.deaths) || 1 ])
         .range([ 6, 30 ]);
@@ -205,7 +200,10 @@ function buildGraph() {
         .domain([ 1, (d3.max(links, d => d.deaths) || 1) + 1 ])
         .range([ 1.4, 8.4 ]);
 
-    nodes.forEach(d => d.r = nodeRadius(d.deaths));
+    nodes.forEach(d => {
+        d.r = nodeRadius(d.deaths);
+        d.labelWidth = shortName(d.id).length * 6.2;
+    });
     links.forEach(d => d.width = linkWidth(d.deaths + 1));
 
     return { nodes, links };
@@ -223,13 +221,12 @@ function newNode(name) {
     };
 }
 
-// the places of the selected events: one dot per coordinate.
-// Inside a zoomed state with nothing selected, all the conflicts of the state are shown
-// the events drawn on the map: those of the selection, or every event of the zoomed state
+// the events drawn on the map: the conflicts between the groups of the graph
 function getMapEvents(list) {
-    return selection !== null || selectedState === null ? list.filter(inSelection) : list;
+    return list.filter(inSelection);
 }
 
+// the places of those events: one dot per coordinate
 function getPlaces() {
     let list = getMapEvents(getVisibleEvents());
 
@@ -244,7 +241,8 @@ function getPlaces() {
             deaths: d3.sum(group, d => d.deaths),
             events: group.length,
             years: d3.extent(group, d => d.year),
-            typicalYear: getTypicalYear(group)
+            groups: new Set(group.flatMap(d => [ d.sideA, d.sideB ])),
+            pairs: new Set(group.map(d => linkKey(d.sideA, d.sideB)))
         }),
         d => d.lat + "," + d.lon)
         .map(d => d[1]);
@@ -269,6 +267,8 @@ function getPlayPlaces() {
                 state: group[0].state,
                 stateCode: group[0].stateCode,
                 byYear: byYear,
+                groups: new Set(group.flatMap(d => [ d.sideA, d.sideB ])),
+                pairs: new Set(group.map(d => linkKey(d.sideA, d.sideB))),
                 maxDeaths: d3.max(byYear.values(), d => d.deaths)
             };
         },
@@ -292,62 +292,15 @@ function playRadius(place, position) {
 
     t = REDUCED_MOTION ? Math.round(position - year) : d3.easeCubicInOut(Math.max(0, Math.min(1, t)));
 
-    let deaths = deathsIn(place, year) * (1 - t) + deathsIn(place, year + 1) * t;
+    // the deaths of every year of the window, each one blended into the next
+    let deaths = 0;
+
+    for ( let k = 0; k <= playWidth; k++ ) {
+        deaths += deathsIn(place, year + k) * (1 - t) + deathsIn(place, year + k + 1) * t;
+    }
+
     return placeRadius(deaths);
 }
-
-// the year that best describes when a place was active: the mean year of its events,
-// weighted by deaths (an event with 0 deaths still counts once)
-function getTypicalYear(group) {
-    let weight = d => Math.max(d.deaths, 1);
-
-    return d3.sum(group, d => d.year * weight(d)) / d3.sum(group, weight);
-}
-
-function getYearColor(year) {
-    if ( startYear === endYear ) {
-        return YEAR_COLORS[YEAR_COLORS.length - 1];
-    }
-    return d3.scaleQuantize()
-        .domain([ startYear, endYear ])
-        .range(YEAR_COLORS)(year);
-}
-
-
-// ---------------------------------------------------------------- selection state
-
-function isActiveLink(link) {
-    if ( selection === null ) {
-        return true;
-    }
-    if ( selection.type === "all" ) {
-        return true;
-    }
-    return selection.items.some(item => item.type === "link"
-        ? link.key === item.key
-        : link.source.id === item.id || link.target.id === item.id);
-}
-
-function isSelectedNode(node) {
-    if ( selection === null ) {
-        return false;
-    }
-    if ( selection.type === "all" ) {
-        return true;
-    }
-    return selection.items.some(item => item.type === "link"
-        ? node.id === item.source || node.id === item.target
-        : node.id === item.id);
-}
-
-// groups that fought the selected group
-function isRelatedNode(node, links) {
-    if ( selection === null || selection.type !== "set" || !selection.items.some(d => d.type === "node") || isSelectedNode(node) ) {
-        return false;
-    }
-    return links.some(l => isActiveLink(l) && (l.source.id === node.id || l.target.id === node.id));
-}
-
 
 // ---------------------------------------------------------------- draw
 
@@ -361,26 +314,89 @@ function drawNetwork() {
         .attr("role", "img")
         .attr("aria-label", "Network of armed groups, linked by the conflicts between them");
 
-    // clicking the empty background clears the selection
     svg.append("rect")
         .attr("class", "background")
         .attr("width", NET_WIDTH)
-        .attr("height", NET_HEIGHT)
-        .on("click", () => select(null));
+        .attr("height", NET_HEIGHT);
+
+    // shown while the graph is empty
+    svg.append("text")
+        .attr("class", "emptyHint")
+        .attr("x", NET_WIDTH / 2)
+        .attr("y", NET_HEIGHT / 2)
+        .attr("text-anchor", "middle")
+        .text("Search for a group, or use Add all, to build the graph");
 
     linkLayer = svg.append("g");
     hitLayer = svg.append("g");
     nodeLayer = svg.append("g");
+    // the names are above every circle and line
+    nameLayer = svg.append("g").style("pointer-events", "none");
 
     simulation = d3.forceSimulation()
         // the link length counts the size of both circles, so two large groups do not touch
         .force("link", d3.forceLink().id(d => d.id).distance(l => 70 + l.source.r + l.target.r).strength(0.3))
-        .force("charge", d3.forceManyBody().strength(-380))
-        .force("collide", d3.forceCollide(d => d.r + 10))
+        .force("charge", d3.forceManyBody().strength(-520))
+        // no two groups, with their names, overlap
+        .force("collide", boxCollide())
         // small groups with no link to the rest would drift away without these two
-        .force("x", d3.forceX(NET_WIDTH / 2).strength(0.035))
+        .force("x", d3.forceX(NET_WIDTH / 2).strength(0.03))
         .force("y", d3.forceY(NET_HEIGHT / 2).strength(0.06))
         .on("tick", paintNetwork);
+}
+
+// the box of a group: the circle and its name (on the right of the circle, or on the left near the right edge)
+function getBox(d) {
+    let side = d.x > NET_WIDTH * 0.6 ? -1 : 1,
+        width = 2 * d.r + d.labelWidth + 8;
+
+    return {
+        x: d.x + side * (d.labelWidth + 4) / 2,
+        y: d.y,
+        halfWidth: width / 2 + 3,
+        halfHeight: Math.max(d.r, 8) + 3
+    };
+}
+
+// pushes apart the groups whose boxes overlap, along the axis with less overlap
+function boxCollide() {
+    let nodes = [];
+
+    function force() {
+        // inside the frame first, so the boxes are compared where the groups are drawn
+        nodes.forEach(d => {
+            d.x = Math.max(d.r + 4, Math.min(NET_WIDTH - d.r - 4, d.x));
+            d.y = Math.max(d.r + 4, Math.min(NET_HEIGHT - d.r - 4, d.y));
+        });
+
+        for ( let pass = 0; pass < 4; pass++ ) {
+            for ( let i = 0; i < nodes.length; i++ ) {
+                for ( let j = i + 1; j < nodes.length; j++ ) {
+                    let a = getBox(nodes[i]),
+                        b = getBox(nodes[j]),
+                        dx = b.x - a.x,
+                        dy = b.y - a.y,
+                        overlapX = a.halfWidth + b.halfWidth - Math.abs(dx),
+                        overlapY = a.halfHeight + b.halfHeight - Math.abs(dy);
+
+                    if ( overlapX > 0 && overlapY > 0 ) {
+                        if ( overlapY < overlapX ) {
+                            let move = overlapY / 2 * (dy < 0 ? -1 : 1);
+                            nodes[i].y -= move;
+                            nodes[j].y += move;
+                        } else {
+                            let move = overlapX / 2 * (dx < 0 ? -1 : 1);
+                            nodes[i].x -= move;
+                            nodes[j].x += move;
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    force.initialize = list => nodes = list;
+    return force;
 }
 
 // drag a group to move it, a short click (less than 4px) selects it
@@ -405,9 +421,11 @@ let dragNode = d3.drag()
         d.fy = null;
     });
 
-// rebuilds the network for the current filters, keeping the positions of the groups
+// rebuilds the network for the groups in the graph and the filters, keeping the positions of the groups
 function updateNetwork() {
     let { nodes, links } = buildGraph();
+
+    d3.select("#network .emptyHint").style("display", nodes.length === 0 ? null : "none");
 
     // the link force replaces the names in source/target by the node objects
     simulation.nodes(nodes);
@@ -417,45 +435,120 @@ function updateNetwork() {
         .data(links, d => d.key)
         .join(enter => enter.append("line").attr("stroke-width", 0))
             .attr("class", d => "link " + d.type)
-            .classed("active", d => selection !== null && isActiveLink(d))
-            .classed("faded", d => selection !== null && !isActiveLink(d))
         .transition("width").duration(transitionTime())
-            .attr("stroke-width", d => selection !== null && isActiveLink(d) ? d.width + 2 : d.width);
+            .attr("stroke-width", d => d.width);
 
-    // wide invisible lines on top of the links, so thin links are easy to click
+    // wide invisible lines on top of the links, so thin links are easy to hover
     hitLayer.selectAll("line")
         .data(links, d => d.key)
         .join("line")
             .attr("class", "hit")
-            .on("click", (e, d) => select({ type: "link", key: d.key, source: d.source.id, target: d.target.id }, e.ctrlKey || e.metaKey || e.shiftKey))
+            .on("mouseover", (e, d) => highlightLink(d))
             .on("mousemove", (e, d) => showTooltip(e, shortName(d.source.id) + " vs " + shortName(d.target.id) + ": "
                 + formatNumber(d.deaths) + " deaths, " + formatNumber(d.events) + " events"))
-            .on("mouseout", hideTooltip);
+            .on("mouseout", () => {
+                hideTooltip();
+                highlightLink(null);
+            });
 
-    let groups = nodeLayer.selectAll("g.node")
+    nodeLayer.selectAll("g.node")
         .data(nodes, d => d.id)
         .join(enter => {
             let g = enter.append("g")
-                .attr("class", "node")
+                .attr("class", "node selected")
                 .call(dragNode)
-                .on("click", (e, d) => select({ type: "node", id: d.id }, e.ctrlKey || e.metaKey || e.shiftKey))
+                .on("click", (e, d) => removeGroup(d.id))
+                .on("mouseover", (e, d) => highlightGroup(d.id))
                 .on("mousemove", (e, d) => showTooltip(e, d.id + ": " + formatNumber(d.deaths) + " deaths in "
-                    + d.conflicts + (d.conflicts === 1 ? " conflict" : " conflicts")))
-                .on("mouseout", hideTooltip);
+                    + d.conflicts + (d.conflicts === 1 ? " conflict" : " conflicts") + ". Click to take it out"))
+                .on("mouseout", () => {
+                    hideTooltip();
+                    highlightGroup(null);
+                });
             g.append("circle").attr("r", 0);
-            g.append("text").attr("y", 4).text(d => shortName(d.id));
             return g;
-        });
+        })
+        // the colour of a group is the one of its line in the chart under the slider (grey when it is not in the chart)
+        .style("--node-fill", d => compare !== null && compare.getColor(d.id) || NODE_COLOR)
+        .select("circle").transition("size").duration(transitionTime())
+            .attr("r", d => d.r);
 
-    groups
-        .classed("selected", d => isSelectedNode(d))
-        .classed("related", d => isRelatedNode(d, links));
+    nameLayer.selectAll("text")
+        .data(nodes, d => d.id)
+        .join("text")
+            .attr("class", "nodeName")
+            .attr("dy", 4)
+            .text(d => shortName(d.id));
 
-    groups.select("circle").transition("size").duration(transitionTime())
-        .attr("r", d => d.r);
-
-    simulation.alpha(0.5).restart();
+    simulation.alpha(0.8).restart();
     paintNetwork();
+    applyGroupHighlight();
+}
+
+// the group under the pointer, in the network, the chart, the list of rivals or the map: it is
+// highlighted in all of them (the groups it fought stay, the others fade)
+let hoveredGroup = null,
+    hoveredLink = null;
+
+function highlightGroup(name) {
+    hoveredGroup = name;
+    hoveredLink = null;
+    applyGroupHighlight();
+
+    if ( compare !== null ) {
+        compare.highlight(name);
+    }
+}
+
+// the pointer is on a link: only the fights between its two groups stay (in the network, the chart and the map)
+function highlightLink(link) {
+    hoveredLink = link;
+    hoveredGroup = null;
+    applyGroupHighlight();
+
+    if ( compare !== null ) {
+        compare.highlight(link === null ? null : [ link.source.id, link.target.id ]);
+    }
+}
+
+function applyGroupHighlight() {
+    if ( hoveredLink !== null ) {
+        let link = hoveredLink,
+            pair = [ link.source.id, link.target.id ];
+
+        linkLayer.selectAll("line")
+            .classed("hot", d => d.key === link.key)
+            .classed("dimmed", d => d.key !== link.key);
+        nodeLayer.selectAll("g.node").classed("dimmed", d => !pair.includes(d.id));
+        nameLayer.selectAll("text").classed("dimmed", d => !pair.includes(d.id));
+        dotLayer.selectAll("circle")
+            .style("opacity", d => d.pairs !== undefined && d.pairs.has(link.key) ? null : 0.12);
+        return;
+    }
+
+    let name = hoveredGroup;
+
+    // the groups linked to the hovered one
+    let near = new Set([ name ]);
+
+    linkLayer.selectAll("line").each(d => {
+        if ( d.source.id === name ) {
+            near.add(d.target.id);
+        } else if ( d.target.id === name ) {
+            near.add(d.source.id);
+        }
+    });
+
+    linkLayer.selectAll("line")
+        .classed("hot", d => name !== null && (d.source.id === name || d.target.id === name))
+        .classed("dimmed", d => name !== null && d.source.id !== name && d.target.id !== name);
+
+    nodeLayer.selectAll("g.node").classed("dimmed", d => name !== null && !near.has(d.id));
+    nameLayer.selectAll("text").classed("dimmed", d => name !== null && !near.has(d.id));
+
+    // the places where the group fought
+    dotLayer.selectAll("circle")
+        .style("opacity", d => name === null || (d.groups !== undefined && d.groups.has(name)) ? null : 0.12);
 }
 
 // moves the lines and the groups to the positions computed by the simulation
@@ -476,10 +569,11 @@ function paintNetwork() {
     let groups = nodeLayer.selectAll("g.node")
         .attr("transform", d => "translate(" + d.x + "," + d.y + ")");
 
-    // labels on the right of the circle, or on the left near the right edge
-    groups.select("text")
+    // names on the right of the circle, or on the left near the right edge
+    nameLayer.selectAll("text")
         .attr("text-anchor", d => d.x > NET_WIDTH * 0.6 ? "end" : "start")
-        .attr("x", d => d.x > NET_WIDTH * 0.6 ? -(d.r + 4) : d.r + 4);
+        .attr("x", d => d.x + (d.x > NET_WIDTH * 0.6 ? -(d.r + 4) : d.r + 4))
+        .attr("y", d => d.y);
 }
 
 function drawPlaceMap() {
@@ -616,9 +710,15 @@ function updatePlayDots() {
             update => update,
             exit => exit.remove())
             .on("mousemove", (e, d) => {
-                let year = d.byYear.get(startYear) || { deaths: 0, events: 0 };
+                let year = { deaths: 0, events: 0 };
+
+                d3.range(startYear, endYear + 1).forEach(y => {
+                    let value = d.byYear.get(y) || { deaths: 0, events: 0 };
+                    year.deaths += value.deaths;
+                    year.events += value.events;
+                });
                 showTooltip(e, d.place + ", " + d.state + ": " + formatNumber(year.deaths)
-                    + " deaths in " + formatNumber(year.events) + " events (" + startYear + ")");
+                    + " deaths in " + formatNumber(year.events) + " events (" + formatYears([ startYear, endYear ]) + ")");
             })
             .on("mouseout", hideTooltip)
             .on("click", (e, d) => {
@@ -629,9 +729,10 @@ function updatePlayDots() {
             .order()
             .style("transform", "scale(" + getDotScale() + ")")
             .interrupt("size")
-            .attr("fill", getYearColor(startYear));
+            .attr("fill", PLACE_COLOR);
 
     drawPlayFrame();
+    applyGroupHighlight();
 }
 
 // sizes the dots for the current position of the player
@@ -649,7 +750,7 @@ function updateYearDots(places) {
                 .attr("cx", d => placePosition(d)[0])
                 .attr("cy", d => placePosition(d)[1])
                 .attr("r", 0)
-                .attr("fill", d => getYearColor(d.typicalYear)),
+                .attr("fill", PLACE_COLOR),
             update => update,
             exit => exit.transition("size").duration(transitionTime())
                 .attr("r", 0)
@@ -667,7 +768,9 @@ function updateYearDots(places) {
             .style("transform", "scale(" + getDotScale() + ")")
         .transition("size").duration(transitionTime())
             .attr("r", d => placeRadius(d.deaths))
-            .attr("fill", d => getYearColor(d.typicalYear));
+            .attr("fill", PLACE_COLOR);
+
+    applyGroupHighlight();
 }
 
 function updatePlaceLegend(places) {
@@ -678,41 +781,27 @@ function updatePlaceLegend(places) {
     legend.append("span").append("text").text("dot area = deaths" + (selectedState !== null ? " (dots grow with the zoom)" : "") + (biggest
         ? " (biggest here: " + biggest.place + ", " + formatNumber(biggest.deaths) + ")"
         : ""));
-
-    if ( startYear !== endYear ) {
-        let years = legend.append("span");
-        years.append("text").text(startYear);
-        YEAR_COLORS.forEach(c => years.append("i").style("background", c));
-        years.append("text").text(endYear + " (typical year of the place)");
-    }
-}
-
-// the name of a selected group or conflict
-function describeItem(item) {
-    return item.type === "link" ? shortName(item.source) + " vs " + shortName(item.target) : shortName(item.id);
 }
 
 function updateCaption(list, places) {
     let stateName = selectedState === null ? null : getStateName(selectedState);
     let where = stateName === null ? "" : " in " + stateName;
-    let title = "Click a link (a conflict) or a group in the network to see where it happened (Ctrl+click to select several, or use Select all), or a state on the map to zoom into it.";
+    let title = "Add groups to the graph with the search box (or Add all) to see where they fought. Click a state on the map to zoom into it.";
     let numbers = "";
 
-    if ( selection !== null ) {
-        if ( selection.type === "all" ) {
-            title = "All conflicts" + where;
-        } else if ( selection.items.length > 1 ) {
-            title = selection.items.map(describeItem).join(", ") + where;
-        } else if ( selection.items[0].type === "link" ) {
-            title = describeItem(selection.items[0]) + where;
-        } else {
-            title = shortName(selection.items[0].id) + " (all its conflicts" + where + ")";
-        }
+    if ( graphGroups.length > 0 ) {
+        // the groups that really fought here (in these years and types), not only the ones in the graph
+        let active = new Set(list.flatMap(d => [ d.sideA, d.sideB ])).size;
+
+        title = graphGroups.length === 1 ? "Add another group to see the conflicts between them"
+            : "Conflicts between " + (graphGroups.length <= 4 ? graphGroups.map(shortName).join(", ")
+                : formatNumber(active) + " groups" + where
+                    + (active < graphGroups.length ? " (" + formatNumber(graphGroups.length) + " in the graph)" : ""));
     } else if ( stateName !== null ) {
-        title = "All conflicts in " + stateName;
+        title = "Add groups to the graph to see where they fought in " + stateName;
     }
 
-    if ( selection !== null || stateName !== null ) {
+    if ( graphGroups.length > 0 ) {
         if ( list.length === 0 ) {
             numbers = "No events with an exact place in " + formatYears([ startYear, endYear ]) + " for these types.";
         } else {
@@ -723,10 +812,7 @@ function updateCaption(list, places) {
         }
     }
 
-    d3.select("#captionTitle").text(title).classed("hint", selection === null && stateName === null);
-
-    // the button stays pressed while everything is selected
-    d3.select("#selectAll").attr("aria-pressed", selection !== null && selection.type === "all");
+    d3.select("#captionTitle").text(title).classed("hint", graphGroups.length === 0);
     d3.select("#captionNumbers").text(numbers);
 
     // the records left out, counted for the zoomed state only
@@ -741,6 +827,7 @@ function updateCaption(list, places) {
     d3.select("#networkTitle").text(stateName === null
         ? "Groups and conflicts in Brazil"
         : "Only the groups and conflicts in " + stateName);
+    d3.select("#clearGraph").property("disabled", graphGroups.length === 0);
 }
 
 function formatNumber(value) {
@@ -758,27 +845,31 @@ function updateAll() {
     if ( compare !== null ) {
         compare.update();
     }
+
+    if ( rivals !== null ) {
+        rivals.update();
+    }
 }
 
 
 // ---------------------------------------------------------------- interaction
 
-// the events in focus, in any year: those of the selected conflict or group (or all of them),
+// the events in focus, in any year: those of the graph (all of them while it is empty),
 // of the checked types, inside the zoomed state if there is one
 function getFocusEvents() {
     let list = getTypeEvents();
 
-    return selection === null ? list : list.filter(inSelection);
+    return graphGroups.length === 0 ? list : list.filter(inSelection);
 }
 
-// moves the slider to the years of the events in focus, so selecting a conflict or
+// moves the slider to the years of the events in focus, so changing the graph or
 // zooming into a state always shows the whole period it was active.
 // In single year mode the year stays where it is (and the player keeps going): the user is
-// watching the selection year by year, and selecting something must not take that mode away
+// watching the graph year by year, and changing it must not take that mode away
 function jumpToFocusYears() {
     let years = getFocusEvents().map(d => d.year);
 
-    if ( singleYear || playRange !== null || years.length === 0 ) {
+    if ( singleYear || playTimer !== null || years.length === 0 ) {
         updateAll();
         return;
     }
@@ -788,13 +879,13 @@ function jumpToFocusYears() {
     setYears(d3.min(years), d3.max(years));
 }
 
-// called by main.js when a conflict is clicked in View 1: selects it here, in the same years
-// (one year: single mode; otherwise range) and with the same types, in the whole country
+// called by main.js when a conflict is clicked in View 1: the graph gets the two groups of the
+// conflict, in the same years (one year: single mode; otherwise range) and with the same types,
+// in the whole country
 export function showConflict(conflict, first, last, types) {
     let event = events.find(d => linkKey(d.sideA, d.sideB) === conflict);
 
     stopPlay();
-    playRange = null;
     hideTooltip();
     root.selectAll(".typeFilter input").property("checked", function() {
         return types.includes(this.value);
@@ -805,127 +896,71 @@ export function showConflict(conflict, first, last, types) {
         zoomMap();
     }
 
-    selection = event === undefined ? { type: "all" }
-        : { type: "set", items: [ { type: "link", key: conflict, source: event.sideA, target: event.sideB } ] };
-
-    // a conflict that only has imprecise places (not drawn here) cannot be shown: all the conflicts then
-    if ( selection.type === "set" && getFocusEvents().length === 0 ) {
-        selection = { type: "all" };
-    }
-
-    if ( selection.type === "set" ) {
-        compare.setGroups(getSelectedGroups(), true);
-    }
+    graphGroups = event === undefined ? [] : [ event.sideA, event.sideB ];
+    compare.setGroups(graphGroups, true);
 
     singleYear = first === last;
     updateModeSwitch();
     setYears(first, last);
 }
 
-// the groups of the selection (a conflict is two groups), to show them in the chart under the slider
-function getSelectedGroups() {
-    if ( selection === null || selection.type !== "set" ) {
-        return [];
-    }
+// the graph changed: the chart under the slider compares its groups (the first few, or the ones
+// with most deaths when "top" is true); the slider stays where the user put it, unless keepYears is false
+function graphChanged(top, keepYears) {
+    compare.setGroups(top ? compare.topGroups() : graphGroups, true);
 
-    let names = [];
-
-    selection.items.forEach(item => {
-        (item.type === "link" ? [ item.source, item.target ] : [ item.id ]).forEach(name => {
-            if ( !names.includes(name) ) {
-                names.push(name);
-            }
-        });
-    });
-    return names;
-}
-
-function sameItem(a, b) {
-    return a.type === b.type && (a.key || a.id) === (b.key || b.id);
-}
-
-// a click selects only that conflict or group (clicking it again clears it, like in View 1);
-// with Ctrl (add = true) it is added to the selection, or taken out of it
-function select(newSelection, add = false) {
-    if ( newSelection === null || newSelection.type === "all" ) {
-        let same = newSelection !== null && selection !== null && selection.type === "all";
-
-        selection = same ? null : newSelection;
-    } else {
-        let items = selection !== null && selection.type === "set" ? selection.items : [],
-            found = items.findIndex(d => sameItem(d, newSelection));
-
-        if ( add ) {
-            items = found >= 0 ? items.filter((d, i) => i !== found) : [ ...items, newSelection ];
-        } else {
-            items = found >= 0 && items.length === 1 ? [] : [ newSelection ];
-        }
-
-        // the chart compares a few groups only: the last one is not added
-        let tooMany = new Set(items.flatMap(d => d.type === "link" ? [ d.source, d.target ] : [ d.id ])
-            .filter(name => compare.canPick(name))).size > compare.maxGroups;
-
-        if ( tooMany ) {
-            return;
-        }
-        selection = items.length === 0 ? null : { type: "set", items: items };
-    }
-
-    if ( selection !== null && selection.type === "set" ) {
-        compare.setGroups(getSelectedGroups(), true);
-    } else if ( selection !== null && selection.type === "all" ) {
-        // all the groups are selected, the chart compares the ones with most deaths
-        compare.setGroups(compare.topGroups(), true);
-    }
-
-    // selecting everything keeps the years on the slider; a conflict or group moves it to its years
-    if ( selection !== null && selection.type === "all" ) {
+    if ( keepYears ) {
         updateAll();
     } else {
         jumpToFocusYears();
     }
 }
 
-// the groups were picked in the chart: the network selects them too (the conflicts of the selection
-// whose two groups stay picked are kept; a conflict that loses one group becomes the other group)
-function pickGroups(names) {
-    let items = [];
-
-    if ( selection !== null && selection.type === "set" ) {
-        selection.items.forEach(item => {
-            if ( item.type === "node" ) {
-                items.push(item);
-            } else if ( names.includes(item.source) && names.includes(item.target) ) {
-                items.push(item);
-            } else if ( names.includes(item.source) ) {
-                items.push({ type: "node", id: item.source });
-            } else if ( names.includes(item.target) ) {
-                items.push({ type: "node", id: item.target });
-            }
-        });
-        // the groups the chart does not compare (the civilians) are not touched by the chart
-        items = items.filter(d => d.type !== "node" || names.includes(d.id) || !compare.canPick(d.id));
+function addGroup(name) {
+    if ( !graphGroups.includes(name) ) {
+        graphGroups = [ ...graphGroups, name ];
+        graphChanged(false, true);
     }
+}
 
-    names.forEach(name => {
-        if ( !items.some(d => sameItem(d, { type: "node", id: name })) ) {
-            items.push({ type: "node", id: name });
-        }
+// a rival of the list was clicked: both groups go to the graph
+function addGroups(first, second) {
+    graphGroups = [ ...graphGroups, ...[ first, second ].filter((name, i, list) => !graphGroups.includes(name) && list.indexOf(name) === i) ];
+    graphChanged(false, true);
+}
+
+// clicking a node takes it out of the graph
+function removeGroup(name) {
+    graphGroups = graphGroups.filter(d => d !== name);
+    hideTooltip();
+    graphChanged(false, true);
+}
+
+// every group with events of the checked types (in the zoomed state), in any year
+function addAllGroups() {
+    let names = new Set();
+
+    getTypeEvents().forEach(d => {
+        names.add(d.sideA);
+        names.add(d.sideB);
     });
 
-    // unique, and a group already inside a selected conflict is not added twice
-    let covered = new Set();
-    items = items.filter(d => {
-        let key = d.type + ":" + (d.key || d.id);
+    graphGroups = Array.from(names);
+    graphChanged(true, true);
+}
 
-        if ( covered.has(key) ) {
-            return false;
-        }
-        covered.add(key);
-        return true;
-    });
+function clearGraph() {
+    graphGroups = [];
+    hideTooltip();
+    graphChanged(false, true);
+}
 
-    selection = items.length === 0 ? { type: "all" } : { type: "set", items: items };
+// the groups were picked in the chart: the graph gets them too (the groups the chart does not
+// compare, the civilians, are not touched by the chart)
+function pickGroups(names) {
+    let kept = graphGroups.filter(name => names.includes(name) || !compare.canPick(name));
+
+    graphGroups = [ ...kept, ...names.filter(name => !kept.includes(name)) ];
     updateAll();
 }
 
@@ -934,15 +969,11 @@ function pickGroups(names) {
 function selectState(stateCode) {
     selectedState = selectedState === stateCode ? null : stateCode;
 
-    // the selected conflict or group stays selected when zooming in, unless it has no
-    // events in that state (then the map would be empty): it goes back to all the conflicts there
-    if ( selectedState !== null && selection !== null && selection.type !== "all" && getFocusEvents().length === 0 ) {
-        selection = null;
-    }
-
     hideTooltip();
     zoomMap();
-    jumpToFocusYears();
+
+    // the slider stays where the user put it
+    updateAll();
 }
 
 function getStateName(stateCode) {
@@ -980,20 +1011,21 @@ function updateModeSwitch() {
 }
 
 // moves both handles, the dark fill between them and the label.
-// While a range plays, the fill and the last handle stay on the range and the first handle
-// is the year being played
+// While a period plays, the handles move continuously (a fractional year) and the label shows
+// the years the views are showing
 function updateSliders() {
     let position = year => (year - minYear) / (maxYear - minYear);
-    let [ first, last ] = playRange || [ startYear, endYear ];
+    let playing = playPosition !== null;
+    let first = playing ? playPosition : startYear,
+        last = playing ? playPosition + playWidth : endYear;
     let p0 = position(first),
         p1 = position(last);
 
-    d3.select("#startSlider").property("value", startYear);
+    d3.select("#startSlider").property("value", first);
     d3.select("#endSlider").property("value", last).style("display", singleYear ? "none" : null);
 
     // the centre of a 20px handle goes from 10px to (width - 10px)
     root.select(".rangeFill")
-        .classed("playing", playRange !== null)
         .style("display", singleYear ? "none" : null)
         .style("left", "calc(10px + (100% - 20px) * " + p0 + ")")
         .style("width", "calc((100% - 20px) * " + (p1 - p0) + ")");
@@ -1001,37 +1033,12 @@ function updateSliders() {
     // when the handles meet at the end, the first one goes on top so it can still be dragged back
     d3.select("#startSlider").style("z-index", startYear === maxYear ? 2 : null);
 
-    let label = root.select(".yearLabel").text(formatYears([ startYear, endYear ]));
+    root.select(".yearLabel").text(formatYears([ startYear, endYear ]));
+    root.select(".yearRange").classed("oneHandle", singleYear);
 
-    if ( playRange !== null ) {
-        label.append("small").text((playTimer !== null ? "playing " : "paused in ") + formatYears(playRange));
-    }
-
-    root.select(".yearRange")
-        .classed("oneHandle", singleYear)
-        .classed("playingRange", playRange !== null);
+    // with every year in the range there is nothing to play through
+    root.select(".playButton").property("disabled", !singleYear && startYear === minYear && endYear === maxYear);
     updateModeSwitch();
-    drawPlayProgress();
-}
-
-// the part of the playing range already played, darker on the fill
-function drawPlayProgress() {
-    if ( playRange === null ) {
-        return;
-    }
-
-    let position = playPosition === null ? startYear : playPosition,
-        share = (position - playRange[0]) / (playRange[1] - playRange[0]);
-
-    root.select(".rangeFill").style("--played", (share * 100) + "%");
-}
-
-// the slider goes back to the whole range that was playing
-function leaveRangePlay() {
-    if ( playRange !== null ) {
-        [ startYear, endYear ] = playRange;
-        playRange = null;
-    }
 }
 
 // also used by main.js, when the view is hidden
@@ -1042,7 +1049,8 @@ export function stopPlay() {
         playPosition = null;
         // back to whole years (only after playing: doing it on every call would undo
         // the user's drag before the slider is read)
-        d3.select("#startSlider").attr("step", 1).property("value", startYear);
+        playWidth = 0;
+        d3.selectAll("#startSlider, #endSlider").attr("step", 1);
         // the dots go back to the places of the year (a dot paused halfway settles on its year)
         updatePlaceMap();
         // a paused range says so in the label
@@ -1051,65 +1059,58 @@ export function stopPlay() {
     root.select(".playButton").text("Play");
 }
 
-// at the end of a range the slider goes back to the whole range
-function finishPlay() {
-    let range = playRange;
-
-    stopPlay();
-    if ( range !== null ) {
-        leaveRangePlay();
-        setYears(range[0], range[1]);
-    }
-}
-
 // the handle moves continuously and the views change at each whole year (when the handle is
 // nearest to it); the dots grow and shrink in between. In Single mode it plays from the year
-// to the last year; in Range mode it plays the years of the range, one at a time, and the
-// slider keeps showing the range
+// to the last year; in Range mode the period keeps its width and slides to the right, like a
+// window over the years
 function togglePlay() {
     if ( playTimer !== null ) {
         stopPlay();
         return;
     }
 
-    let first, last;
-
-    if ( playRange !== null ) {
-        // paused in a range: goes on from the year (or starts the range again from its end)
-        first = startYear === playRange[1] ? playRange[0] : startYear;
-        last = playRange[1];
-    } else if ( !singleYear && startYear < endYear ) {
-        playRange = [ startYear, endYear ];
-        first = startYear;
-        last = endYear;
-    } else {
-        // Single mode, or a range of one year: from the year to the last year (or from the start)
+    // a range of one year plays like Single mode
+    if ( !singleYear && startYear === endYear ) {
         singleYear = true;
-        first = startYear === maxYear ? minYear : startYear;
-        last = maxYear;
     }
 
-    let slider = d3.select("#startSlider").attr("step", "any");
+    let width = singleYear ? 0 : endYear - startYear;
+    let first = startYear,
+        last = maxYear - width;
+
+    // nothing to play through when the window has every year
+    if ( last <= minYear && width > 0 ) {
+        return;
+    }
+
+    // at the end: from the start again
+    if ( first >= last ) {
+        first = minYear;
+    }
+
+    d3.selectAll("#startSlider, #endSlider").attr("step", "any");
 
     root.select(".playButton").text("Pause");
+    playWidth = width;
     playPosition = first;
     playTimer = d3.timer(elapsed => {
         playPosition = Math.min(last, first + elapsed / PLAY_SPEED);
 
-        if ( Math.round(playPosition) !== startYear ) {
-            setYears(Math.round(playPosition), Math.round(playPosition));
+        let year = Math.round(playPosition);
+
+        if ( year !== startYear ) {
+            setYears(year, year + width);
         }
-        slider.property("value", playPosition);
+        updateSliders();
         drawPlayFrame();
-        drawPlayProgress();
 
         if ( playPosition >= last ) {
-            finishPlay();
+            stopPlay();
         }
     });
 
-    // playing shows one year at a time
-    setYears(first, first);
+    // the views start on the first window
+    setYears(first, first + width);
 }
 
 function setupControls() {
@@ -1121,14 +1122,12 @@ function setupControls() {
         // read the dragged year first: it can be fractional while playing
         let year = Math.round(+this.value);
         stopPlay();
-        leaveRangePlay();
         setYears(singleYear ? year : Math.min(year, endYear), endYear);
         this.value = startYear;
     });
 
     d3.select("#endSlider").on("input", function() {
         stopPlay();
-        leaveRangePlay();
         setYears(startYear, Math.max(+this.value, startYear));
         this.value = endYear;
     });
@@ -1139,7 +1138,6 @@ function setupControls() {
 
     root.selectAll(".controls .modeSwitch input").on("change", function() {
         stopPlay();
-        playRange = null;
         singleYear = this.value === "single";
 
         if ( singleYear ) {
@@ -1153,31 +1151,32 @@ function setupControls() {
 
     root.select(".playButton").on("click", togglePlay);
     d3.select("#zoomOut").on("click", () => selectState(null));
-    d3.select("#selectAll").on("click", () => select({ type: "all" }));
+    d3.select("#selectAll").on("click", addAllGroups);
+    d3.select("#clearGraph").on("click", clearGraph);
     root.selectAll(".typeFilter input").on("change", updateAll);
 }
 
 // ---------------------------------------------------------------- search
 
-// the box above the network: typing lists the groups with that text in the name (the ones with
-// more deaths first); a click or Enter selects the group, like clicking its circle
+// the box above the network: the groups that are not in the graph yet, the ones with more events
+// first (all of them when the box is empty); a click or Enter adds the group to the graph
 function setupSearch() {
     let input = d3.select("#groupSearch"),
         list = d3.select("#searchResults"),
         active = -1,
         matches = [];
 
-    let deathsByGroup = new Map();
+    let eventsByGroup = new Map();
 
     events.forEach(d => {
-        [ d.sideA, d.sideB ].forEach(name => deathsByGroup.set(name, (deathsByGroup.get(name) || 0) + d.deaths));
+        [ d.sideA, d.sideB ].forEach(name => eventsByGroup.set(name, (eventsByGroup.get(name) || 0) + 1));
     });
 
     // lower case and without accents, so "ceara" finds "Ceará"
     let simple = text => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
-    let groups = Array.from(deathsByGroup, d => ({ name: d[0], deaths: d[1], text: simple(d[0] + " " + shortName(d[0])) }))
-        .sort((a, b) => d3.descending(a.deaths, b.deaths));
+    let groups = Array.from(eventsByGroup, d => ({ name: d[0], events: d[1], text: simple(d[0] + " " + shortName(d[0])) }))
+        .sort((a, b) => d3.descending(a.events, b.events) || d3.ascending(a.name, b.name));
 
     function close() {
         list.property("hidden", true);
@@ -1185,23 +1184,17 @@ function setupSearch() {
         active = -1;
     }
 
+    // the box stays open, to add the next group
     function choose(name) {
         input.property("value", "");
-        close();
-        input.node().blur();
-
-        let already = selection !== null && selection.type === "set" && selection.items.length === 1
-            && selection.items[0].type === "node" && selection.items[0].id === name;
-
-        if ( !already ) {
-            select({ type: "node", id: name });
-        }
+        addGroup(name);
+        showMatches();
     }
 
     function showMatches() {
         let query = simple(input.property("value").trim());
 
-        matches = query === "" ? [] : groups.filter(d => d.text.includes(query)).slice(0, 8);
+        matches = groups.filter(d => !graphGroups.includes(d.name) && d.text.includes(query)).slice(0, 8);
         active = matches.length > 0 ? 0 : -1;
         draw();
     }
@@ -1212,7 +1205,7 @@ function setupSearch() {
             .join("li")
                 .attr("role", "option")
                 .classed("active", (d, i) => i === active)
-                .text(d => shortName(d.name) + (shortName(d.name) !== d.name ? " (" + d.name + ")" : "") + " · " + formatNumber(d.deaths) + " deaths")
+                .text(d => shortName(d.name) + (shortName(d.name) !== d.name ? " (" + d.name + ")" : "") + " · " + formatNumber(d.events) + " events")
                 .on("mousedown", (e, d) => {
                     // before the input loses the focus
                     e.preventDefault();
@@ -1260,14 +1253,26 @@ function setupVis() {
     setupControls();
     setupSearch();
 
+    // who a group fought, in the years of the slider
+    rivals = createRivals(root, {
+        getTypeEvents: getTypeEvents,
+        getVisibleEvents: getVisibleEvents,
+        getGraphGroups: () => graphGroups,
+        onPick: addGroups,
+        onHover: highlightGroup,
+        shortName: shortName,
+        formatNumber: formatNumber
+    });
+
     // the chart under the slider: the groups, the events of the checked types in the zoomed state,
     // and the years of the slider (what the rest of the view uses)
     compare = createCompare(root, {
         getAllEvents: () => events,
         getEvents: getTypeEvents,
         getPeriod: () => [ minYear, maxYear ],
-        getYears: () => ({ first: startYear, last: endYear, single: singleYear || playRange !== null }),
+        getYears: () => ({ first: startYear, last: endYear, single: singleYear }),
         onPick: pickGroups,
+        onHover: highlightGroup,
         getDataKey: () => getCheckedTypes().join() + "|" + selectedState,
         getScope: () => selectedState === null ? "" : getStateName(selectedState),
         shortName: shortName
