@@ -27,12 +27,6 @@ export function createRivals(root, source) {
         update();
     });
 
-    // the group whose rivals are shown (the graph sets it to the last group added)
-    function setGroup(name) {
-        group = name;
-        update();
-    }
-
     // the options: the groups with events, the ones with most events first (only drawn again when they change)
     function drawOptions() {
         let counts = new Map();
@@ -108,5 +102,5 @@ export function createRivals(root, source) {
             + source.formatNumber(d.deaths) + " deaths, " + source.formatNumber(d.events) + " events. Add both to the graph");
     }
 
-    return { update, setGroup };
+    return { update };
 }

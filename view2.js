@@ -576,6 +576,7 @@ function paintNetwork() {
         .attr("y", d => d.y);
 }
 
+// draws the map of Brazil in the corner of the network, with one circle per place where the groups of the graph fought
 function drawPlaceMap() {
     let svg = d3.select("#placeMap").append("svg")
         .attr("viewBox", [ 0, 0, MAP_WIDTH, MAP_HEIGHT ])
@@ -862,23 +863,6 @@ function getFocusEvents() {
     return graphGroups.length === 0 ? list : list.filter(inSelection);
 }
 
-// moves the slider to the years of the events in focus, so changing the graph or
-// zooming into a state always shows the whole period it was active.
-// In single year mode the year stays where it is (and the player keeps going): the user is
-// watching the graph year by year, and changing it must not take that mode away
-function jumpToFocusYears() {
-    let years = getFocusEvents().map(d => d.year);
-
-    if ( singleYear || playTimer !== null || years.length === 0 ) {
-        updateAll();
-        return;
-    }
-
-    stopPlay();
-    singleYear = d3.min(years) === d3.max(years);
-    setYears(d3.min(years), d3.max(years));
-}
-
 // called by main.js when a conflict is clicked in View 1: the graph gets the two groups of the
 // conflict, in the same years (one year: single mode; otherwise range) and with the same types,
 // in the whole country
@@ -905,39 +889,34 @@ export function showConflict(conflict, first, last, types) {
 }
 
 // the graph changed: the chart under the slider compares its groups (the first few, or the ones
-// with most deaths when "top" is true); the slider stays where the user put it, unless keepYears is false
-function graphChanged(top, keepYears) {
+// with most deaths when "top" is true); the slider stays where the user put it
+function graphChanged(top) {
     // the group or link under the pointer may be gone now (and no mouseout comes from a removed
     // node), so nothing stays highlighted
     highlightGroup(null);
 
     compare.setGroups(top ? compare.topGroups() : graphGroups, true);
-
-    if ( keepYears ) {
-        updateAll();
-    } else {
-        jumpToFocusYears();
-    }
+    updateAll();
 }
 
 function addGroup(name) {
     if ( !graphGroups.includes(name) ) {
         graphGroups = [ ...graphGroups, name ];
-        graphChanged(false, true);
+        graphChanged(false);
     }
 }
 
 // a rival of the list was clicked: both groups go to the graph
 function addGroups(first, second) {
     graphGroups = [ ...graphGroups, ...[ first, second ].filter((name, i, list) => !graphGroups.includes(name) && list.indexOf(name) === i) ];
-    graphChanged(false, true);
+    graphChanged(false);
 }
 
 // clicking a node takes it out of the graph
 function removeGroup(name) {
     graphGroups = graphGroups.filter(d => d !== name);
     hideTooltip();
-    graphChanged(false, true);
+    graphChanged(false);
 }
 
 // every group with events of the checked types (in the zoomed state), in any year
@@ -950,13 +929,13 @@ function addAllGroups() {
     });
 
     graphGroups = Array.from(names);
-    graphChanged(true, true);
+    graphChanged(true);
 }
 
 function clearGraph() {
     graphGroups = [];
     hideTooltip();
-    graphChanged(false, true);
+    graphChanged(false);
 }
 
 // the groups were picked in the chart: the graph gets them too (the groups the chart does not

@@ -708,14 +708,14 @@ function updateAll() {
 // clicking a conflict of the panel asks main.js to open it in View 2, with the years of the slider
 // (the period between the two years in compare mode) and the checked types
 function openConflict(conflict) {
-    window.dispatchEvent(new CustomEvent("openconflict", {
+    d3.select(window).dispatch("openconflict", {
         detail: {
             conflict: conflict,
             first: getStartYear(),
             last: getEndYear(),
             types: getCheckedTypes()
         }
-    }));
+    });
 }
 
 function isStateSelected(stateCode) {
@@ -775,7 +775,7 @@ d3.select("#clearStates").on("click", clearStates);
 
 // with two or more states selected the comparison is under the slider: this button scrolls to it
 d3.select("#goCompare").on("click", () => {
-    document.querySelector("#view1 .stateCompare").scrollIntoView({ behavior: REDUCED_MOTION ? "auto" : "smooth", block: "start" });
+    d3.select("#view1 .stateCompare").node().scrollIntoView({ behavior: REDUCED_MOTION ? "auto" : "smooth", block: "start" });
 });
 
 function showTooltip(e, d) {

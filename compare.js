@@ -562,5 +562,5 @@ export function createCompare(root, source) {
         return chosen.has(name) ? SERIES_COLORS[chosen.get(name)] : null;
     }
 
-    return { update, setGroups, topGroups, getColor, highlight, canPick: name => groups.includes(name), maxGroups: MAX_GROUPS };
+    return { update, setGroups, topGroups, getColor, highlight, canPick: name => groups.includes(name) };
 }
