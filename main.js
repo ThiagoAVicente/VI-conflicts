@@ -1,5 +1,5 @@
 // Entry point: loads the data once, starts the two views and switches between them
-// with the tabs of the navbar (explore.html#map and explore.html#network).
+// with the tabs of the navbar (explore.html#states and explore.html#groups).
 // index.html is the home page, with the project and the dataset.
 // Libraries: d3 v7 (global object d3), loaded in explore.html.
 
