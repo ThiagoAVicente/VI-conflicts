@@ -3,9 +3,9 @@
 // of the slider (from its first to its last year; with one year, a dot for each state).
 // Libraries: d3 v7 (global object d3), loaded in index.html.
 
-// colours of the compared states, in the order they are picked. The blue and the orange (the hues of the
+// colours of the compared states, in the order they are picked. The red and the blue (the hues of the
 // two metrics) come last, so the first states do not look like a metric
-export const STATE_COLORS = [ "#6a4ce2", "#008a17", "#f2a600", "#ee7fac", "#00b894", "#ec4647", "#257de0", "#f47230" ];
+export const STATE_COLORS = [ "#6a4ce2", "#008a17", "#f2a600", "#ee7fac", "#00b894", "#f47230", "#257de0", "#ec4647" ];
 
 export const MAX_STATES = STATE_COLORS.length;
 
@@ -66,8 +66,13 @@ export function createStateCompare(root, source) {
         drawLegend(states);
         let [ firstYear, lastYear ] = source.getTimeline();
 
-        section.select(".stateCompareNote").text(!cumulative ? "Year by year."
-            : firstYear === lastYear ? "Added up from " + source.getFullTimeline()[0] + ", the selected year is marked." : "Added up from " + firstYear + ".");
+        // with one year the chart shows each year alone, so the marked year has the same number as the
+        // column of the heatmap under it (a sum from 1993 would show another number); the switch is for periods
+        let oneYear = firstYear === lastYear;
+
+        section.select(".sumSwitch").style("display", oneYear ? "none" : null);
+        section.select(".stateCompareNote").text(oneYear ? "Each year alone; the selected year is marked and has the same numbers as the table below."
+            : !cumulative ? "Year by year." : "Added up from " + firstYear + ".");
 
         // the charts are drawn again: the height stays while they are, so the page does not shrink and
         // jump back up (measuring the width in between makes the browser lay the page out)
@@ -122,7 +127,7 @@ export function createStateCompare(root, source) {
                 state: state,
                 values: years.map(year => {
                     sum += metric.getValue(byYear.get(year) || []);
-                    return { year: year, value: cumulative ? sum : metric.getValue(byYear.get(year) || []) };
+                    return { year: year, value: cumulative && markedYear === null ? sum : metric.getValue(byYear.get(year) || []) };
                 })
             };
         });

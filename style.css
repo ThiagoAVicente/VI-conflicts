@@ -12,11 +12,12 @@ body {
 
 header h1 {
     margin: 0;
-    font-size: 28px;
+    font-size: 22px;
 }
 
 header p {
-    margin: 4px 0 12px;
+    margin: 2px 0 8px;
+    font-size: 13px;
     color: #55554f;
 }
 
@@ -145,11 +146,11 @@ aside {
 }
 
 .metricSwatch.deaths {
-    background: #256abf;
+    background: #c4372b;
 }
 
 .metricSwatch.events {
-    background: #e6550d;
+    background: #256abf;
 }
 
 #panel {
@@ -211,7 +212,7 @@ aside {
 .conflictBar div {
     height: 8px;
     border-radius: 0 4px 4px 0;
-    background: #256abf;
+    background: #c4372b;
 }
 
 /* bar charts of the deaths and events per year, under the details */
@@ -921,14 +922,14 @@ aside {
 }
 
 #view2 main {
-    flex: 1 0 max(480px, calc(100vh - 260px));
+    flex: 1 0 max(420px, calc(100vh - 480px));
 }
 
 .compare {
     display: flex;
     flex-direction: column;
-    height: 340px;
-    padding: 14px 0 12px;
+    height: 300px;
+    padding: 10px 0 12px;
 }
 
 .compareHead {
@@ -1119,7 +1120,7 @@ aside {
 /* the map keeps the same size with or without the comparison: it fills the window (a band at the
    bottom stays free for "Scroll for more"), and the comparison is under it (the page scrolls) */
 #view1 main {
-    flex: 0 0 max(480px, calc(100vh - 239px));
+    flex: 0 0 max(360px, calc(100vh - 400px));
 }
 
 .stateCompare {
@@ -1417,7 +1418,7 @@ aside {
 
 /* who a group fought: a list of the rivals, with the deaths as a bar */
 .rivalsArea {
-    padding: 12px 0 16px;
+    padding: 8px 0 12px;
 }
 
 .rivalsArea .areaTitle {
@@ -1444,6 +1445,8 @@ aside {
     display: flex;
     flex-direction: column;
     max-width: 760px;
+    /* a long list scrolls inside the box, so the chart under it stays near */
+    overflow-y: auto;
 }
 
 .rival {
@@ -1677,4 +1680,103 @@ aside {
     margin: 4px 0 0;
     font-size: 12px;
     color: #77776f;
+}
+
+/* a line under a title that says how to read the chart */
+.howTo,
+.areaHelp {
+    margin: 2px 0 6px;
+    font-size: 13px;
+    line-height: 1.35;
+    color: #55554f;
+}
+
+.stateCompareHead .areaHelp {
+    flex: 1 1 100%;
+    order: 5;
+    margin: 0;
+}
+
+header .howTo {
+    margin: 0 0 8px;
+}
+
+/* a thin line between the parts that follow each other down the page */
+.stateCompare,
+.heatmap,
+.compare {
+    margin-top: 12px;
+    border-top: 1px solid #d8d7d2;
+}
+
+/* first step of the graph: under the title, with a line before the graph and the map */
+.rivalsArea {
+    margin-bottom: 8px;
+    border-bottom: 1px solid #d8d7d2;
+}
+
+.stateCompare,
+.heatmap,
+.compare {
+    padding-top: 14px;
+}
+
+.rivalsArea {
+    padding-top: 2px;
+}
+
+/* "Compare the states": next to "Clear selection", blue so it stands out on the map, and it
+   moves a little to call the eye (not with reduced motion) */
+#goCompare {
+    position: absolute;
+    top: 0;
+    left: 118px;
+    padding: 4px 12px;
+    font: inherit;
+    font-size: 13px;
+    font-weight: bold;
+    cursor: pointer;
+    color: #fcfcfb;
+    background: #256abf;
+    border: 1px solid #256abf;
+    border-radius: 4px;
+}
+
+#goCompare:hover {
+    background: #0d366b;
+    border-color: #0d366b;
+}
+
+#goCompare[hidden] {
+    display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    #goCompare {
+        animation: callEye 1.6s ease-in-out 3;
+    }
+}
+
+@keyframes callEye {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(3px); }
+}
+
+/* the title, the choice of group and the help on one line */
+.rivalsArea .areaTitle .areaHelp {
+    flex: 1 1 280px;
+    margin: 0;
+}
+
+/* the same space with or without a group chosen, so the page under it does not move */
+.rivalNote {
+    min-height: 18px;
+}
+
+.rivalList {
+    height: 120px;
+}
+
+.rival {
+    flex: none;
 }

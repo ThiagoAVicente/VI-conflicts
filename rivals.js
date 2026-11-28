@@ -3,8 +3,8 @@
 // A click on a rival adds both groups to the graph.
 // Libraries: d3 v7 (global object d3), loaded in index.html.
 
-let BAR_COLOR = "#256abf",
-    BAR_IN_GRAPH = "#0d366b";
+let BAR_COLOR = "#c4372b",
+    BAR_IN_GRAPH = "#6e120c";
 
 // source: what View 2 knows
 //   getTypeEvents()     the events of the checked types (in the zoomed state), in any year
@@ -85,7 +85,7 @@ export function createRivals(root, source) {
         let max = d3.max(rows, d => d.deaths) || 1,
             inGraph = new Set(source.getGraphGroups());
 
-        note.text(group === "" ? "Choose a group to see the groups it fought."
+        note.text(group === "" ? ""
             : rows.length === 0 ? source.shortName(group) + " has no conflicts in these years."
             : source.shortName(group) + " fought " + rows.length + (rows.length === 1 ? " group" : " groups")
                 + " in these years. Click one to add both to the graph.");

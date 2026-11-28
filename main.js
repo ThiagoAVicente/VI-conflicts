@@ -39,7 +39,8 @@ window.addEventListener("hashchange", showView);
 d3.select("#resetAll").on("click", () => location.reload());
 
 // a button at the bottom tells that the views scroll
-VIEWS.forEach(d => createScrollHint(document.getElementById(d.id)));
+// (View 1 has no such button: with two states selected, "Compare states" over the map takes the user down)
+createScrollHint(document.getElementById("view2"));
 
 // a conflict clicked in View 1 opens in View 2
 window.addEventListener("openconflict", e => {

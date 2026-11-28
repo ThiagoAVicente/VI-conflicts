@@ -3,8 +3,8 @@
 // Pipeline: load data -> preprocess -> draw -> interaction.
 // Libraries: d3 v7 (global object d3), loaded in index.html.
 
-let NET_WIDTH = 720,
-    NET_HEIGHT = 640,
+let NET_WIDTH = 800,
+    NET_HEIGHT = 400,
     MAP_WIDTH = 620,
     MAP_HEIGHT = 600,
     PLAY_SPEED = 900,
@@ -29,7 +29,7 @@ let MAX_PRECISION = 3;
 let SHORT_NAMES = new Map([ [ "Comando Vermelho", "CV" ] ]);
 
 // colour of the places (the blue of the deaths in View 1)
-let PLACE_COLOR = "#256abf";
+let PLACE_COLOR = "#c4372b";
 
 // a group that is not in the chart under the slider
 let NODE_COLOR = "#77766f";

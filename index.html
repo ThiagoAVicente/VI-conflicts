@@ -27,6 +27,7 @@
             <header>
                 <h1>Conflicts in Brazil</h1>
                 <p id="subtitle"></p>
+                <p id="howTo" class="howTo"></p>
             </header>
 
             <main>
@@ -35,6 +36,7 @@
                     <div id="map"></div>
                     <!-- over the top corner of the map, so the maps do not move when it shows -->
                     <button type="button" id="clearStates" hidden>Clear selection</button>
+                    <button type="button" id="goCompare" hidden>Compare the states &darr;</button>
                 </section>
 
                 <aside>
@@ -92,6 +94,7 @@
             <section class="stateCompare" hidden>
                 <div class="stateCompareHead">
                     <h2>Comparing states</h2>
+                    <p class="areaHelp">One line per state over the years; the dashed line is all of them together. Click a state on the map to add it or take it out.</p>
                     <div class="stateLegend"></div>
                     <div class="modeSwitch sumSwitch" role="radiogroup" aria-label="Values shown">
                         <label><input type="radio" name="stateSum" value="added" checked><span>Added up</span></label>
@@ -107,7 +110,7 @@
                 <div class="heatmapHead">
                     <div>
                         <h2>States, year by year</h2>
-                        <p class="heatmapSub">When each state took part in the violence, and how it spread.</p>
+                        <p class="heatmapSub">Each row is a state and each column a year: the darker, the more. Hover a row to find the state on the map.</p>
                     </div>
                     <div class="heatmapLegend"></div>
                     <div class="heatmapControls">
@@ -144,6 +147,17 @@
                 </div>
             </header>
 
+            <!-- who a group fought, with the deaths of each conflict -->
+            <section class="rivalsArea">
+                <div class="areaTitle">
+                    <h2>Who a group fought</h2>
+                    <select class="rivalGroup" aria-label="Group whose rivals are shown"></select>
+                    <p class="areaHelp">Pick a group to see every group it fought, with the deaths of each conflict. Click a row to add both groups to the graph.</p>
+                </div>
+                <p class="rivalNote"></p>
+                <div class="rivalList"></div>
+            </section>
+
             <main>
                 <section id="netArea" class="viewArea">
                     <div class="areaTitle">
@@ -155,11 +169,12 @@
                         <button id="selectAll" aria-label="Add every group to the graph">Add all</button>
                         <button id="clearGraph" aria-label="Take every group out of the graph">Clear</button>
                     </div>
+                    <p class="areaHelp">Each circle is a group and each line the fights between two groups. Circle size and line width = deaths. Dashed = attacks on civilians.</p>
                     <div id="network" class="frame"></div>
                     <div class="legendRow">
                         <span><svg width="34" height="10"><line x1="0" x2="34" y1="5" y2="5" class="legendLine"/></svg> faction vs faction</span>
                         <span><svg width="34" height="10"><line x1="0" x2="34" y1="5" y2="5" class="legendLine civilians"/></svg> attacks on civilians</span>
-                        <span>line width and circle size = deaths</span>
+                        <span><b>Hover</b> a group or a link to see only its fights, <b>click</b> a group to take it out</span>
                     </div>
                     <p class="netNote">Groups are named as UCDP records them. Some are small local gangs whose names look like countries (Estados Unidos, Holanda), and a few were coded from a single event.</p>
                 </section>
@@ -169,6 +184,7 @@
                         <h2 id="mapTitle"></h2>
                         <button id="zoomOut" aria-label="Zoom out to the whole country">Back to Brazil</button>
                     </div>
+                    <p class="areaHelp">Each dot is a place where the groups of the graph fought; its area = deaths. Click a state to zoom into it.</p>
                     <div id="placeMap" class="frame"></div>
                     <div class="legendRow" id="placeLegend"></div>
                     <div id="caption">
@@ -209,6 +225,7 @@
                     </div>
                     </div>
                 </div>
+                <p class="areaHelp">One line per group over the years; the dashed line is all of them together. Hover the chart for the values, or a group to isolate it.</p>
                 <div class="compareBody">
                     <div class="groupPicker" role="group" aria-label="Groups to compare">
                         <div class="pickerHead"><span>Pick up to 8 groups</span><button class="clearGroups">Clear</button></div>
@@ -220,16 +237,6 @@
                         <p class="compareNote"></p>
                     </div>
                 </div>
-            </section>
-
-            <!-- who a group fought, with the deaths of each conflict -->
-            <section class="rivalsArea">
-                <div class="areaTitle">
-                    <h2>Who a group fought</h2>
-                    <select class="rivalGroup" aria-label="Group whose rivals are shown"></select>
-                </div>
-                <p class="rivalNote"></p>
-                <div class="rivalList"></div>
             </section>
 
     </div>

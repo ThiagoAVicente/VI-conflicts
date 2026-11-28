@@ -23,7 +23,7 @@ let TREND_WIDTH = 320,
 let root = d3.select("#view1");
 
 // The two metrics the view can show, alone or together, one map each. Each one has its own hue
-// everywhere in the view (map, conflict bars, charts): blue for deaths, orange for events (a pair
+// everywhere in the view (map, conflict bars, charts): red for deaths, blue for events (a pair
 // that stays apart for colour-blind readers). The map classes are fixed, so colours stay comparable
 // between years, and log-like, so Ceara does not wash out every other state.
 // The event limits are lower: a state has 12 events in a typical year and 144 in a bad one.
@@ -36,8 +36,8 @@ let METRICS = [
         singular: "death",
         changeLimit: 1000,
         changeTicks: [ -1000, -100, -10, 0, 10, 100, 1000 ],
-        colors: [ "#e6e5e1", "#9ec5f4", "#5598e7", "#256abf", "#0d366b" ],
-        accent: "#256abf",
+        colors: [ "#e6e5e1", "#f4b8aa", "#e8765f", "#c4372b", "#6e120c" ],
+        accent: "#c4372b",
         getValue: group => d3.sum(group, d => d.deaths)
     },
     {
@@ -47,8 +47,8 @@ let METRICS = [
         singular: "event",
         changeLimit: 100,
         changeTicks: [ -100, -25, -5, 0, 5, 25, 100 ],
-        colors: [ "#e6e5e1", "#fdbe85", "#fd8d3c", "#e6550d", "#a63603" ],
-        accent: "#e6550d",
+        colors: [ "#e6e5e1", "#9ec5f4", "#5598e7", "#256abf", "#0d366b" ],
+        accent: "#256abf",
         getValue: group => group.length
     }
 ];
@@ -679,6 +679,14 @@ function showMetrics() {
     let subject = isShown("both") ? "Deaths and events of" : isShown("deaths") ? "Deaths from" : "Events of";
 
     root.select("#subtitle").text(subject + " organised violence by state. Source: UCDP GED, Brazil events, 1993-2025.");
+
+    // how to read the colours of the map, which depend on the mode and on the metrics shown
+    let unit = isShown("both") ? "deaths (red) or events (blue)" : isShown("deaths") ? "deaths" : "events";
+    let years = getStartYear() === getEndYear() ? String(getEndYear()) : getStartYear() + "-" + getEndYear();
+
+    root.select("#howTo").text(isCompare()
+        ? "Red = more " + (isShown("both") ? "deaths or events" : unit) + " in " + getEndYear() + " than in " + getStartYear() + ", blue = fewer, grey = no change. Click a state for its details; click more to compare them."
+        : "Darker = more " + unit + " in " + years + ". Click a state for its details; click more to compare them.");
 }
 
 function formatNumber(value) {
@@ -733,6 +741,7 @@ function handleSelection(stateCode) {
     }
     d3.select("#panelHint").style("display", selectedStates.length === 0 ? "block" : "none");
     d3.select("#clearStates").property("hidden", selectedStates.length === 0);
+    d3.select("#goCompare").property("hidden", selectedStates.length < 2);
     updateAll();
 }
 
@@ -758,10 +767,16 @@ function clearStates() {
     stateColors.clear();
     d3.select("#panelHint").style("display", "block");
     d3.select("#clearStates").property("hidden", true);
+    d3.select("#goCompare").property("hidden", true);
     updateAll();
 }
 
 d3.select("#clearStates").on("click", clearStates);
+
+// with two or more states selected the comparison is under the slider: this button scrolls to it
+d3.select("#goCompare").on("click", () => {
+    document.querySelector("#view1 .stateCompare").scrollIntoView({ behavior: REDUCED_MOTION ? "auto" : "smooth", block: "start" });
+});
 
 function showTooltip(e, d) {
     let text = d.properties.name + ", " + getYearLabel() + ": " + describe(stateGroups.get(d.id) || []);
