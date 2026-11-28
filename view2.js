@@ -907,6 +907,10 @@ export function showConflict(conflict, first, last, types) {
 // the graph changed: the chart under the slider compares its groups (the first few, or the ones
 // with most deaths when "top" is true); the slider stays where the user put it, unless keepYears is false
 function graphChanged(top, keepYears) {
+    // the group or link under the pointer may be gone now (and no mouseout comes from a removed
+    // node), so nothing stays highlighted
+    highlightGroup(null);
+
     compare.setGroups(top ? compare.topGroups() : graphGroups, true);
 
     if ( keepYears ) {
