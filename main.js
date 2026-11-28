@@ -1,6 +1,7 @@
 // Entry point: loads the data once, starts the two views and switches between them
-// with the tabs of the navbar (index.html#map and index.html#network).
-// Libraries: d3 v7 (global object d3), loaded in index.html.
+// with the tabs of the navbar (explore.html#map and explore.html#network).
+// index.html is the home page, with the project and the dataset.
+// Libraries: d3 v7 (global object d3), loaded in explore.html.
 
 import { startView1, stopPlay as stopPlay1 } from "./view1.js";
 import { startView2, stopPlay as stopPlay2, showConflict } from "./view2.js";
@@ -48,5 +49,5 @@ Promise.all([ d3.json("data/states.json"), d3.csv("data/brazil.csv") ])
     })
     .catch(err => {
         console.log(err);
-        d3.select("#view1 #map").text("Could not load the data. Start a local server in this folder (python3 -m http.server) and open http://localhost:8000/");
+        d3.select("#view1 #map").text("Could not load the data. Start a local server in this folder (python3 -m http.server) and open http://localhost:8000/explore.html");
     });
