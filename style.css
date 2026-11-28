@@ -456,7 +456,6 @@ aside {
     font-weight: normal;
 }
 
-
 /* ---------------------------------------------------------------- View 2 */
 
 .headerRow {
@@ -827,7 +826,6 @@ aside {
     font-size: 14px;
 }
 
-
 /* narrow screens: stack the map and the panel, and let the page scroll */
 @media (max-width: 800px) {
     body {
@@ -872,7 +870,11 @@ aside {
 /* View 2, while a range plays: the range turns blue, the part already played dark blue,
    and the handle of the year being played is blue too */
 .rangeFill.playing {
-    background: linear-gradient(to right, #0d366b var(--played, 0%), #9ec5f4 var(--played, 0%));
+    background: linear-gradient(
+        to right,
+        #0d366b var(--played, 0%),
+        #9ec5f4 var(--played, 0%)
+    );
 }
 
 .yearRange.playingRange .mainSlider::-webkit-slider-thumb {
@@ -1415,6 +1417,136 @@ aside {
     color: #77776f;
 }
 
+/* ---------------------------------------------------------------- Home page (index.html) */
+
+/* the home page is a document that scrolls, not a full-screen app */
+body.homePage {
+    height: auto;
+    min-height: 100vh;
+    display: block;
+}
+
+.home {
+    max-width: 820px;
+    margin: 0 auto;
+    padding: 24px 0 48px;
+    line-height: 1.55;
+}
+
+.home a {
+    color: #256abf;
+}
+
+.homeHero h1 {
+    margin: 0 0 8px;
+    font-size: 36px;
+}
+
+.homeLead {
+    margin: 0 0 20px;
+    font-size: 18px;
+    color: #3d3d39;
+}
+
+/* the two views, as big links */
+.homeCards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 12px;
+}
+
+.home a.homeCard {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 4px 10px;
+    align-items: center;
+    padding: 14px 16px;
+    border: 1px solid #d8d7d2;
+    border-radius: 6px;
+    color: #1a1a19;
+    text-decoration: none;
+}
+
+.homeCard:hover {
+    border-color: #1a1a19;
+    background: #f3f2ef;
+}
+
+.homeCard:focus-visible {
+    outline: 2px solid #256abf;
+    outline-offset: 2px;
+}
+
+.homeCard strong {
+    font-size: 17px;
+}
+
+.homeCard span:last-child {
+    grid-column: 1 / -1;
+    font-size: 14px;
+    color: #55554f;
+}
+
+.homeSection {
+    margin-top: 36px;
+    padding-top: 20px;
+    border-top: 1px solid #d8d7d2;
+}
+
+.homeSection h2 {
+    margin: 0 0 10px;
+    font-size: 22px;
+}
+
+.homeSection h3 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 18px 0 4px;
+    font-size: 16px;
+}
+
+.homeSection p {
+    margin: 0 0 12px;
+}
+
+.homeTable {
+    width: 100%;
+    margin: 0 0 14px;
+    border-collapse: collapse;
+    font-size: 14px;
+}
+
+.homeTable code {
+    font-size: 13px;
+}
+
+.homeTable th,
+.homeTable td {
+    padding: 8px 10px;
+    border-bottom: 1px solid #d8d7d2;
+    text-align: left;
+    vertical-align: top;
+}
+
+.homeTable th {
+    color: #55554f;
+    font-weight: normal;
+}
+
+@media (max-width: 800px) {
+    .home {
+        padding-top: 12px;
+    }
+
+    .homeHero h1 {
+        font-size: 28px;
+    }
+
+    .homeLead {
+        font-size: 16px;
+    }
+}
 
 /* who a group fought: a list of the rivals, with the deaths as a bar */
 .rivalsArea {
@@ -1488,7 +1620,6 @@ aside {
     color: #55554f;
 }
 
-
 /* "Scroll for more": at the bottom of the window while there is more of the page below */
 .scrollHint {
     position: fixed;
@@ -1519,8 +1650,13 @@ aside {
 }
 
 @keyframes scrollHintBounce {
-    0%, 100% { transform: translateY(-1px); }
-    50% { transform: translateY(3px); }
+    0%,
+    100% {
+        transform: translateY(-1px);
+    }
+    50% {
+        transform: translateY(3px);
+    }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Conflicts in Brazil</title>
+    <link rel="stylesheet" href="style.css">
+
+    <!--
+        Used for loading the data, the map projection (d3.geoPath), the force layout of the
+        network (d3.forceSimulation), the scales and axes (bar charts) and the DOM updates. It uses the global object d3.
+    -->
+    <script src="https://d3js.org/d3.v7.min.js"></script>
+</head>
+<body>
+    <nav class="navbar" aria-label="Views">
+        <span class="navBrand">Organised violence in Brazil</span>
+        <ul>
+            <li><a href="index.html">Home</a></li>
+            <li><a href="#states" aria-current="page"><span class="navNumber">1</span> States <small>deaths by state, year by year</small></a></li>
+            <li><a href="#groups"><span class="navNumber">2</span> Groups <small>who fought whom, and where</small></a></li>
+        </ul>
+        <button id="resetAll" class="resetAll" title="Back to the first state of the page: years, filters, selections and graph">Reset all</button>
+    </nav>
+
+    <!-- the two views share the page; main.js shows one at a time -->
+    <div id="view1" class="viewPage">
+            <header>
+                <h1>Conflicts in Brazil</h1>
+                <p id="subtitle"></p>
+                <p id="howTo" class="howTo"></p>
+            </header>
+
+            <main>
+                <section id="mapArea">
+                    <!-- one map per metric shown, each with its own legend -->
+                    <div id="map"></div>
+                    <!-- over the top corner of the map, so the maps do not move when it shows -->
+                    <button type="button" id="clearStates" hidden>Clear selection</button>
+                    <button type="button" id="goCompare" hidden>Compare the states &darr;</button>
+                </section>
+
+                <aside>
+                    <div class="filterRow">
+                        <fieldset id="metricFilter">
+                            <legend>Metric</legend>
+                            <label><input type="checkbox" value="deaths" checked> <i class="metricSwatch deaths"></i> Deaths</label>
+                            <label><input type="checkbox" value="events"> <i class="metricSwatch events"></i> Events</label>
+                        </fieldset>
+                        <fieldset class="typeFilter">
+                            <legend>Type of event</legend>
+                            <label><input type="checkbox" value="faction" checked> Faction vs faction</label>
+                            <label><input type="checkbox" value="civilians" checked> Attacks on civilians</label>
+                        </fieldset>
+                    </div>
+
+                    <div id="panel">
+                        <div class="panelHeader">
+                            <h2 id="panelName"></h2>
+                            <span id="panelYear"></span>
+                        </div>
+                        <p id="panelStates" hidden></p>
+                        <p id="panelNumbers"><span id="panelDeaths" data-metric="deaths">0 deaths</span><span data-metric="both">, </span><span id="panelEvents" data-metric="events">0 events</span></p>
+                        <p id="panelCompare"></p>
+                        <h3 id="conflictTitle">Main conflicts</h3>
+                        <div id="conflictList"></div>
+
+                        <!-- one bar chart per metric shown -->
+                        <div id="trends"></div>
+                        <p class="trendNote"><i class="metricSwatch deaths" data-metric="deaths"></i><i class="metricSwatch events" data-metric="events"></i> the selected years. Click a bar to see only that year.</p>
+
+                        <p id="panelHint">Click a state on the map to see its details. Click more states to compare them, or a selected state to take it out. Click a conflict to see it in the network.</p>
+                    </div>
+                </aside>
+            </main>
+
+            <section class="controls">
+                <div class="modeSwitch" role="radiogroup" aria-label="Years shown">
+                    <label><input type="radio" name="mode1" value="single" checked><span>Single</span></label>
+                    <label><input type="radio" name="mode1" value="compare"><span>Compare</span></label>
+                    <label><input type="radio" name="mode1" value="range"><span>Range</span></label>
+                </div>
+                <button aria-label="Play through the years" class="playButton">Play</button>
+                <span class="minYear"></span>
+                <div class="yearRange oneHandle">
+                    <div class="rangeTrack"><div class="rangeFill"></div></div>
+                    <input id="baseSlider" type="range" step="1" aria-label="Second year" hidden>
+                    <input id="yearSlider" class="mainSlider" type="range" step="1" aria-label="Year">
+                </div>
+                <span class="maxYear"></span>
+                <strong class="yearLabel"></strong>
+            </section>
+
+            <!-- the states picked on the map, compared year by year -->
+            <section class="stateCompare" hidden>
+                <div class="stateCompareHead">
+                    <h2>Comparing states</h2>
+                    <p class="areaHelp">One line per state over the years; the dashed line is all of them together. Click a state on the map to add it or take it out.</p>
+                    <div class="stateLegend"></div>
+                    <div class="modeSwitch sumSwitch" role="radiogroup" aria-label="Values shown">
+                        <label><input type="radio" name="stateSum" value="added" checked><span>Added up</span></label>
+                        <label><input type="radio" name="stateSum" value="year"><span>Per year</span></label>
+                    </div>
+                </div>
+                <div class="stateCharts"></div>
+                <p class="stateCompareHint"><span class="stateCompareNote"></span> Click a state to add it to the comparison or take it out.</p>
+            </section>
+
+            <!-- every state in every year (heatmap.js): when each state took part, and how it spread -->
+            <section class="heatmap">
+                <div class="heatmapHead">
+                    <div>
+                        <h2>States, year by year</h2>
+                        <p class="heatmapSub">Each row is a state and each column a year: the darker, the more. Hover a row to find the state on the map.</p>
+                    </div>
+                    <div class="heatmapLegend"></div>
+                    <div class="heatmapControls">
+                        <div class="modeSwitch" role="radiogroup" aria-label="Metric of the heatmap">
+                            <label><input type="radio" name="hmMetric" value="deaths" checked><span>Deaths</span></label>
+                            <label><input type="radio" name="hmMetric" value="events"><span>Events</span></label>
+                        </div>
+                        <div class="modeSwitch" role="radiogroup" aria-label="Order of the states">
+                            <label><input type="radio" name="hmOrder" value="region" checked><span>Region</span></label>
+                            <label><input type="radio" name="hmOrder" value="first"><span>First year</span></label>
+                            <label><input type="radio" name="hmOrder" value="total"><span>Total</span></label>
+                        </div>
+                    </div>
+                </div>
+                <div class="heatmapFrame"></div>
+                <p class="heatmapHint">The years of the slider and the selected states (every state when none is selected). The colours are the same in every year and selection (log scale); the bars on the right are the total of each state in these years. Click a cell or a state to add it to the comparison, or take it out, and a year to see only that year.</p>
+            </section>
+
+    
+    </div>
+
+    <div id="view2" class="viewPage" hidden>
+            <header>
+                <div class="headerRow">
+                    <div>
+                        <h1>Armed groups in Brazil: conflicts and places</h1>
+                        <p>Who fought whom, and where. Source: UCDP GED, Brazil events with an exact place, 1993-2025.</p>
+                    </div>
+                    <fieldset class="typeFilter">
+                        <legend>Type of event</legend>
+                        <label><input type="checkbox" value="faction" checked> Faction vs faction</label>
+                        <label><input type="checkbox" value="civilians" checked> Attacks on civilians</label>
+                    </fieldset>
+                </div>
+            </header>
+
+            <!-- who a group fought, with the deaths of each conflict -->
+            <section class="rivalsArea">
+                <div class="areaTitle">
+                    <h2>Who a group fought</h2>
+                    <select class="rivalGroup" aria-label="Group whose rivals are shown"></select>
+                    <p class="areaHelp">Pick a group to see every group it fought, with the deaths of each conflict. Click a row to add both groups to the graph.</p>
+                </div>
+                <p class="rivalNote"></p>
+                <div class="rivalList"></div>
+            </section>
+
+            <main>
+                <section id="netArea" class="viewArea">
+                    <div class="areaTitle">
+                        <h2 id="networkTitle"></h2>
+                        <div class="groupSearch">
+                            <input id="groupSearch" type="search" placeholder="Add a group" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="searchResults" aria-label="Find a group to add to the graph">
+                            <ul id="searchResults" role="listbox" hidden></ul>
+                        </div>
+                        <button id="selectAll" aria-label="Add every group to the graph">Add all</button>
+                        <button id="clearGraph" aria-label="Take every group out of the graph">Clear</button>
+                    </div>
+                    <p class="areaHelp">Each circle is a group and each line the fights between two groups. Circle size and line width = deaths. Dashed = attacks on civilians.</p>
+                    <div id="network" class="frame"></div>
+                    <div class="legendRow">
+                        <span><svg width="34" height="10"><line x1="0" x2="34" y1="5" y2="5" class="legendLine"/></svg> faction vs faction</span>
+                        <span><svg width="34" height="10"><line x1="0" x2="34" y1="5" y2="5" class="legendLine civilians"/></svg> attacks on civilians</span>
+                        <span><b>Hover</b> a group or a link to see only its fights, <b>click</b> a group to take it out</span>
+                    </div>
+                    <p class="netNote">Groups are named as UCDP records them. Some are small local gangs whose names look like countries (Estados Unidos, Holanda), and a few were coded from a single event.</p>
+                </section>
+
+                <section id="placeArea" class="viewArea">
+                    <div class="areaTitle">
+                        <h2 id="mapTitle"></h2>
+                        <button id="zoomOut" aria-label="Zoom out to the whole country">Back to Brazil</button>
+                    </div>
+                    <p class="areaHelp">Each dot is a place where the groups of the graph fought; its area = deaths. Click a state to zoom into it.</p>
+                    <div id="placeMap" class="frame"></div>
+                    <div class="legendRow" id="placeLegend"></div>
+                    <div id="caption">
+                        <p id="captionTitle"></p>
+                        <p id="captionNumbers"></p>
+                        <p id="captionNote"></p>
+                    </div>
+                </section>
+            </main>
+
+            <section class="controls">
+                <div class="modeSwitch" role="radiogroup" aria-label="Years shown">
+                    <label><input type="radio" name="mode2" value="single"><span>Single</span></label>
+                    <label><input type="radio" name="mode2" value="range" checked><span>Range</span></label>
+                </div>
+                <button aria-label="Play through the years" class="playButton">Play</button>
+                <span class="minYear"></span>
+                <div class="yearRange">
+                    <div class="rangeTrack"><div class="rangeFill"></div></div>
+                    <input id="startSlider" class="mainSlider" type="range" step="1" aria-label="First year">
+                    <input id="endSlider" type="range" step="1" aria-label="Last year">
+                </div>
+                <span class="maxYear"></span>
+                <strong class="yearLabel"></strong>
+            </section>
+
+            <section class="compare">
+                <div class="compareHead">
+                    <h2>Compare groups over time</h2>
+                    <div class="compareControls">
+                    <div class="modeSwitch metricSwitch" role="radiogroup" aria-label="cmMetric">
+                        <label><input type="radio" name="cmMetric" value="deaths" checked><span>Deaths</span></label>
+                        <label><input type="radio" name="cmMetric" value="events"><span>Events</span></label>
+                    </div>
+                    <div class="modeSwitch sumSwitch" role="radiogroup" aria-label="cmSum">
+                        <label><input type="radio" name="cmSum" value="added" checked><span>Added up</span></label>
+                        <label><input type="radio" name="cmSum" value="year"><span>Per year</span></label>
+                    </div>
+                    </div>
+                </div>
+                <p class="areaHelp">One line per group over the years; the dashed line is all of them together. Hover the chart for the values, or a group to isolate it.</p>
+                <div class="compareBody">
+                    <div class="groupPicker" role="group" aria-label="Groups to compare">
+                        <div class="pickerHead"><span>Pick up to 8 groups</span><button class="clearGroups">Clear</button></div>
+                        <div class="groupList"></div>
+                    </div>
+                    <div class="compareMain">
+                        <div class="compareLegend"></div>
+                        <div class="compareFrame frame"></div>
+                        <p class="compareNote"></p>
+                    </div>
+                </div>
+            </section>
+
+    </div>
+
+    <div id="tooltip"></div>
+
+    <!-- main.js loads the data once and starts view1.js and view2.js (ES modules) -->
+    <script type="module" src="main.js"></script>
+</body>
+</html>
