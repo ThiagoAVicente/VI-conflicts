@@ -21,17 +21,10 @@ export function createRivals(root, source) {
         group = "",
         listedGroups = "";
 
-    // a group chosen in the box: the page goes down so its list is on screen
+    // a group chosen in the box: its rivals are listed (the list is already on screen, the page does not move)
     select.on("change", function() {
         group = this.value;
         update();
-
-        if ( group !== "" ) {
-            section.node().scrollIntoView({
-                behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
-                block: "start"
-            });
-        }
     });
 
     // the group whose rivals are shown (the graph sets it to the last group added)
