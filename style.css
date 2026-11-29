@@ -404,7 +404,6 @@ aside {
     flex: none;
     display: flex;
     align-items: stretch;
-    justify-content: space-between;
     flex-wrap: wrap;
     gap: 0 24px;
     margin: -16px -24px 14px;
@@ -422,9 +421,10 @@ aside {
     letter-spacing: 0.02em;
 }
 
+/* the tabs sit on the right on every page, whatever is next to the title on the left */
 .navbar ul {
     display: flex;
-    margin: 0;
+    margin: 0 0 0 auto;
     padding: 0;
     list-style: none;
 }
@@ -1609,6 +1609,149 @@ body.homePage {
     background: #fcfcfb;
 }
 
+/* ---------------------------------------------------------------- Findings page (findings.html) */
+
+/* the number of the question in front of its title, like the numbers of the views */
+.findingQuestion {
+    display: inline-grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    margin-right: 6px;
+    border-radius: 50%;
+    background: #1a1a19;
+    color: #fcfcfb;
+    font-size: 14px;
+    vertical-align: 3px;
+}
+
+/* each question opens and closes on a click, so the page starts as a list of the four questions */
+.findingGroup summary {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+    list-style: none;
+}
+
+.findingGroup summary::-webkit-details-marker {
+    display: none;
+}
+
+.findingGroup summary h2 {
+    flex: 1;
+    margin: 0;
+}
+
+/* the arrow on the right says whether the question is open */
+.findingGroup summary::after {
+    content: "";
+    width: 9px;
+    height: 9px;
+    margin-right: 6px;
+    border-right: 2px solid #55554f;
+    border-bottom: 2px solid #55554f;
+    transform: rotate(45deg);
+    transition: transform 0.2s;
+}
+
+.findingGroup[open] summary::after {
+    transform: rotate(-135deg);
+}
+
+.findingGroup summary:hover h2 {
+    text-decoration: underline;
+}
+
+.findingGroup summary:focus-visible {
+    outline: 2px solid #256abf;
+    outline-offset: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .findingGroup summary::after {
+        transition: none;
+    }
+}
+
+/* one finding: its key number, the claim, the evidence and the steps to see it */
+.finding {
+    margin: 14px 0 0;
+    padding: 16px 18px;
+    border: 1px solid #d8d7d2;
+    border-radius: 6px;
+}
+
+.finding h3 {
+    margin: 2px 0 6px;
+    font-size: 17px;
+}
+
+.finding p {
+    margin: 0 0 8px;
+}
+
+.findingNumber {
+    font-size: 14px;
+    color: #55554f;
+}
+
+.findingNumber strong {
+    margin-right: 6px;
+    font-size: 24px;
+    color: #c4372b;
+}
+
+.findingSteps {
+    padding: 10px 12px;
+    border-radius: 4px;
+    background: #f3f2ef;
+    font-size: 14px;
+}
+
+.findingSteps a {
+    margin-left: 4px;
+    white-space: nowrap;
+}
+
+/* the screenshot of the views that shows the finding */
+.findingShot {
+    margin: 4px 0 12px;
+}
+
+.findingShot img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border: 1px solid #e6e5e1;
+    border-radius: 4px;
+}
+
+/* a tall picture (the map alone) is not stretched to the full width */
+.findingShot.narrow img {
+    max-width: 480px;
+    margin: 0 auto;
+}
+
+.findingShot.narrow figcaption {
+    text-align: center;
+}
+
+.findingShot figcaption {
+    margin-top: 4px;
+    font-size: 13px;
+    color: #77776f;
+}
+
+.findingLimits {
+    margin: 0;
+    padding-left: 20px;
+}
+
+.findingLimits li {
+    margin-bottom: 8px;
+}
+
 /* the numbers of the dataset, in a row of small boxes */
 .homeStats {
     display: grid;
@@ -1974,18 +2117,10 @@ body.homePage {
     }
 }
 
-/* "Reset all" at the end of the navbar */
-.navbar {
-    justify-content: flex-start;
-}
-
-.navbar ul {
-    margin-left: auto;
-}
-
+/* next to the title, so the tabs stay in the same place as on the other pages */
 .resetAll {
     align-self: center;
-    margin-left: 16px;
+    margin-left: -8px;
     padding: 4px 10px;
     font: inherit;
     font-size: 13px;
