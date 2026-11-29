@@ -2,3 +2,4 @@ node_modules
 dist
 .slidev
 *.local
+conflicts-in-brazil.pdf
