@@ -7,8 +7,7 @@ import { enableTrackClick, fillYearSelects, showYearSelects, onYearSelect } from
 import { createStateCompare, STATE_COLORS, MAX_STATES } from "./statecompare.js";
 import { createHeatmap } from "./heatmap.js";
 
-let DEFAULT_YEAR = 2023,
-    MAP_WIDTH = 620,
+let MAP_WIDTH = 620,
     MAP_HEIGHT = 600,
     PLAY_SPEED = 800,
     TRANSITION_TIME = 500;
@@ -1088,5 +1087,10 @@ function setupVis() {
         onPickYear: year => showOneYear(year)
     });
     setupControls();
-    setYear(Math.min(DEFAULT_YEAR, maxYear));
+
+    // starts with an overview: the total of the whole period, from the first to the last year
+    selectedYear = maxYear;
+    root.select(".controls .modeSwitch input[value='range']").property("checked", true);
+    setMode("range");
+    setYears(minYear, maxYear);
 }
