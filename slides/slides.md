@@ -14,7 +14,6 @@ class: text-white
 
 <!--
 10 minutes in total: about 9 min of slides + 1 min of video (the demo slide).
-Anything in yellow (class "todo") still needs to be filled in by the group.
 Speaker notes (like this one) hold the timing of each slide; see them with the presenter mode (p).
 -->
 
@@ -58,7 +57,7 @@ image: /photos/manaus-2017.jpg
   <div><b>52%</b><span>of all deaths were in Ceará</span></div>
 </div>
 
-**Users:** journalists and researchers on public security, NGO and policy analysts. At their desk, before a story or a report, they look for **where**, **when** and **who**.
+**Users:** journalists, researchers and students who follow public security. No prior knowledge of the data; on a computer they look for **where**, **when** and **who**.
 
 <div class="abs-br mr-3 mb-10 max-w-[45%] text-right text-xs text-white bg-black/60 px-2 py-1 rounded">
 Manaus, January 2017: police enter a jail after faction massacres · Marcelo Camargo/Agência Brasil, CC BY 2.0
@@ -107,13 +106,12 @@ Source: UCDP GED Global v26.1, Brazil only (CSV), ucdp.uu.se · borders: geodata
 
 # Questions the visualisations answer
 
-|        | Question                                               | Answered in                |
-| ------ | ------------------------------------------------------ | -------------------------- |
-| **Q1** | Where and when were most people killed?                | View 1 · maps, year slider |
-| **Q2** | How did the violence spread from state to state?       | View 1 · heatmap           |
-| **Q3** | Which groups fought each other, and how deadly was it? | View 2 · network, rivals   |
-| **Q4** | Where did each conflict take place?                    | View 2 · event map         |
-| **Q5** | How do states and groups compare over time?            | Both · line charts         |
+|        | Question                            | Answered in                                  |
+| ------ | ----------------------------------- | -------------------------------------------- |
+| **Q1** | Where is the violence concentrated? | View 1 · maps, side panel                    |
+| **Q2** | How does it change over time?       | View 1 · slider, heatmap · View 2 · groups over time |
+| **Q3** | Which groups fight each other?      | View 2 · network, rivals                     |
+| **Q4** | Where do they fight?                | View 2 · map of places                       |
 
 <style>
 table { font-size: 1.05rem; }
@@ -132,13 +130,13 @@ table { font-size: 1.05rem; }
   <div class="card"><h3>4 · Test</h3>Heuristic evaluation and user tests, then fixes</div>
 </div>
 
-<p class="mt-10">Result: a home page (project and data) and two linked views in tabs.</p>
+<p class="mt-10">Result: a home page, two linked views and a findings page.</p>
 
 <!-- 0:40 -->
 
 ---
 
-# View 1 · States: where and when <span class="op-50">(Q1)</span>
+# View 1 · States: where and when <span class="op-50">(Q1, Q2)</span>
 
 <div class="grid grid-cols-[2fr_1fr] gap-6 items-start">
 <img src="/img/v1_maps.png" class="shot" />
@@ -157,7 +155,7 @@ table { font-size: 1.05rem; }
 
 ---
 
-# View 1 · How the violence spread <span class="op-50">(Q2, Q5)</span>
+# View 1 · How the violence spread <span class="op-50">(Q2)</span>
 
 <div class="grid grid-cols-[2.2fr_1fr] gap-6 items-start">
 <div class="flex flex-col gap-2">
@@ -184,14 +182,14 @@ Ceará explodes in 2017–2021, then the violence moves across the North-East an
 <img src="/img/v2_network.png" class="shot mx-auto h-88" />
 
 <div class="soft mt-2 text-center">
-Graph builder: groups are added from the search · size and width = deaths · dashed = attacks on civilians · linked map: one dot per place, area = deaths
+Size and width = deaths · dashed = attacks on civilians · map: dot area = deaths, hatched = no exact place
 </div>
 
 <!-- 0:50 -->
 
 ---
 
-# View 2 · Rivals, trends and missing places <span class="op-50">(Q3, Q5)</span>
+# View 2 · Rivals and trends <span class="op-50">(Q3, Q2)</span>
 
 <div class="grid grid-cols-[2.6fr_1fr] gap-6 items-start">
 <div class="flex flex-col gap-2">
@@ -206,7 +204,7 @@ Graph builder: groups are added from the search · size and width = deaths · da
 
 <div class="card warn mt-6">
 <h3>No exact place</h3>
-<span class="text-base">7,529 deaths are in the graph but not on the map, and the map says so</span>
+<span class="text-base">62 records only give the state: the map hatches the state instead of drawing a dot</span>
 </div>
 
 </div>
@@ -344,6 +342,25 @@ td, th { padding: 0.15rem 0.5rem !important; }
 <!-- 0:15 -->
 
 ---
+
+# What we found
+
+| | Answer |
+|---|---|
+| **Q1** Where? | **Ceará: 52% of all deaths**, almost all from one war, CV vs GDE (10,165) |
+| **Q2** When? | 911 deaths in 1993–2015, **3,060 in 2017 alone**; from 1–3 states a year to **18 in 2022** |
+| **Q3** Who? | The **CV is in 83% of the deaths**; its rivals went from 5 (1993–2015) to 14 (2016–2025) |
+| **Q4** Where do they fight? | **CV vs PCC across the country**, local wars in one state; the largest places are state capitals |
+
+<div class="soft mt-4">Each finding, with screenshots and the steps to reach it: the <b>Findings</b> page of the site</div>
+
+<style>
+table { font-size: 1.05rem; }
+</style>
+
+<!-- 0:45 -->
+
+---
 layout: section
 ---
 
@@ -376,7 +393,7 @@ layout: section
 ### Use of AI
 
 - **Claude (Anthropic)**: help writing the code of Views 1 and 2 and the data preparation script
-- Also used to draft these slides
+- Also used to review the code against the course style guide, write the texts of the home and findings pages, and draft these slides
 - The group reviewed everything and is responsible for the content
 
 </div>
