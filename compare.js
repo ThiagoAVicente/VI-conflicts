@@ -106,6 +106,11 @@ export function createCompare(root, source) {
             item.select(".swatch").style("background", on ? SERIES_COLORS[chosen.get(name)] : null);
             item.select(".pickerCount").text(formatFull(totals.get(name) || 0));
         });
+        // the picked groups go to the top of the list, so they are seen without scrolling;
+        // each part stays in alphabetical order
+        panel.selectAll(".pickerItem")
+            .sort((a, b) => d3.descending(chosen.has(a), chosen.has(b))
+                || byName(source.shortName(a), source.shortName(b)));
         // a group taken out while searching goes away if the search does not find it
         filterList();
     }

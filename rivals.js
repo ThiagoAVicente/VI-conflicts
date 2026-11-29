@@ -123,5 +123,12 @@ export function createRivals(root, source) {
         more.property("hidden", below === 0).text(below + " more ↓");
     }
 
-    return { update };
+    // chooses a group from the code (the view opens with one), as if it was picked in the box
+    function choose(name) {
+        group = name;
+        search.show(name);
+        update();
+    }
+
+    return { update, choose };
 }

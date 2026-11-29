@@ -71,6 +71,11 @@ let MORPH_SHARE = 0.5;
 // when the filters remove it and bring it back
 let nodeById = new Map();
 
+// the view opens with an overview: the three biggest factions in the graph and the rivals of the
+// Comando Vermelho listed, so the network and the map are never empty at first
+let START_GROUPS = [ "Comando Vermelho", "PCC", "GDE" ],
+    START_RIVAL = "Comando Vermelho";
+
 // the chart under the slider (see compare.js) and the list of rivals of a group (see rivals.js)
 let compare = null,
     rivals = null;
@@ -1292,7 +1297,13 @@ function setupVis() {
     });
     zoomMap();
 
-    // starts with nothing selected, in all the years
+    // starts with the overview groups (the ones in the data) in the graph, in all the years
+    graphGroups = START_GROUPS.filter(name => events.some(d => d.sideA === name || d.sideB === name));
+    compare.setGroups(graphGroups, true);
+    if ( graphGroups.includes(START_RIVAL) ) {
+        rivals.choose(START_RIVAL);
+    }
+
     updateAll();
     updateSliders();
 
