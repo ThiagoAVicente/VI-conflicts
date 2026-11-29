@@ -55,61 +55,23 @@
         </header>
 
         <section class="homeSection">
-            <h2>Who it is for</h2>
-            <p>
-                The application is meant for journalists, researchers and
-                students who follow public security and organised crime in
-                Brazil. They use it at a desk, on a laptop or a larger
-                screen, to get an overview of where and when the violence
-                happened, to compare states and armed groups, and to find
-                the places of a given conflict before going into the news
-                or the reports behind it.
-            </p>
-
-            <h3>Questions it answers</h3>
-            <ol class="homeQuestions">
-                <li>
-                    When did the violence grow, and how fast?
-                    <a href="explore.html#states">View 1</a>
-                </li>
-                <li>
-                    Which states have the most deaths, and how did each
-                    state change between two years?
-                    <a href="explore.html#states">View 1</a>
-                </li>
-                <li>
-                    How did the violence spread from state to state?
-                    <a href="explore.html#states">View 1</a>
-                </li>
-                <li>
-                    Which armed groups fought each other, and which
-                    conflicts were the deadliest?
-                    <a href="explore.html#groups">View 2</a>
-                </li>
-                <li>
-                    Where did the fighting between a set of groups take
-                    place?
-                    <a href="explore.html#groups">View 2</a>
-                </li>
-                <li>
-                    How did the deaths of each group change over time?
-                    <a href="explore.html#groups">View 2</a>
-                </li>
-            </ol>
-        </section>
-
-        <section class="homeSection">
-            <h2>The dataset</h2>
+            <h2>The data</h2>
             <p>
                 The
                 <a href="https://ucdp.uu.se/downloads/">UCDP Georeferenced Event Dataset (GED)</a>
-                Global, version 26.1, filtered to Brazil: 8,578 events with
-                19,913 deaths. An event is one use of armed force by an
-                organised group, against another group or against civilians,
-                that killed at least one person at a given place and date.
-                State borders come from
+                Global, version 26.1 [1], filtered to the events in Brazil. An
+                event is one use of armed force by an organised group, against
+                another group or against civilians, that killed at least one
+                person at a given place and date. State borders come from
                 <a href="https://github.com/giuliano-macedo/geodata-br-states">geodata-br-states</a>.
             </p>
+            <ul class="homeStats">
+                <li><strong>8,578</strong> events</li>
+                <li><strong>19,913</strong> deaths</li>
+                <li><strong>1993-2025</strong> 33 years</li>
+                <li><strong>23</strong> states</li>
+                <li><strong>32</strong> armed groups</li>
+            </ul>
 
             <h3>Fields used</h3>
             <p>The views use 11 of the dataset's 49 columns:</p>
@@ -169,10 +131,54 @@
             </table>
         </section>
 
+        <section class="homeSection">
+            <h2>Users and context</h2>
+            <p>
+                The application is made for journalists, researchers and
+                students who follow public security and organised crime in
+                Brazil. They need no prior knowledge of the dataset, and they
+                explore it on a computer to see where and when the violence
+                happened and which groups were behind it.
+            </p>
+
+            <h3>Main questions</h3>
+            <ol class="homeQuestions">
+                <li>
+                    Where is the violence concentrated?
+                    <a href="explore.html#states">View 1</a>
+                </li>
+                <li>
+                    How does it change over time?
+                    <a href="explore.html#states">View 1</a>
+                </li>
+                <li>
+                    Which groups fight each other?
+                    <a href="explore.html#groups">View 2</a>
+                </li>
+                <li>
+                    Where do they fight?
+                    <a href="explore.html#groups">View 2</a>
+                </li>
+            </ol>
+
+            <h3>How to explore it</h3>
+            <p>
+                A <strong>time slider</strong> chooses one year, two years to
+                compare or a whole period, and its Play button goes through
+                the years one at a time. The <strong>map of Brazil</strong>
+                colours each state by its deaths or events, and a heatmap
+                shows every state in every year. The <strong>checkboxes</strong>
+                filter the type of event, faction against faction or attacks
+                on civilians. The <strong>network of groups</strong> links the
+                groups that fought each other, and its map shows where they
+                fought.
+            </p>
+        </section>
+
         <footer class="homeFooter">
             <p>
-                Made by Tiago Oliveira (118772) and Thiago Vicente (121497)
-                for Information Visualisation 2026/27, University of Aveiro.
+                Made by Tiago Oliveira (118772, MEI) and Thiago Vicente (121497,
+                MEI) for Information Visualisation 2026/27, University of Aveiro.
             </p>
             <p>
                 Data from the
@@ -181,6 +187,11 @@
                 <a href="https://github.com/giuliano-macedo/geodata-br-states">geodata-br-states</a>
                 (MIT licence). Built with
                 <a href="https://d3js.org/">d3.js v7</a>.
+            </p>
+            <p class="homeReference">
+                [1] Uppsala Conflict Data Program, "UCDP Georeferenced Event
+                Dataset (GED) Global, version 26.1." [Online]. Available:
+                <a href="https://ucdp.uu.se/downloads/">https://ucdp.uu.se/downloads/</a>
             </p>
         </footer>
     </div>

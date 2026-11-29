@@ -1593,6 +1593,30 @@ body.homePage {
     background: #fcfcfb;
 }
 
+/* the numbers of the dataset, in a row of small boxes */
+.homeStats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    gap: 10px;
+    margin: 4px 0 8px;
+    padding: 0;
+    list-style: none;
+}
+
+.homeStats li {
+    padding: 10px 12px;
+    border: 1px solid #d8d7d2;
+    border-radius: 6px;
+    font-size: 14px;
+    color: #55554f;
+}
+
+.homeStats strong {
+    display: block;
+    font-size: 22px;
+    color: #1a1a19;
+}
+
 /* each question with a link to the view that answers it */
 .homeQuestions {
     margin: 0 0 12px;
