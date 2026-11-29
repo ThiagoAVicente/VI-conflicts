@@ -86,8 +86,8 @@ export function createRivals(root, source) {
         note.text(group === "" ? ""
             : rows.length === 0 ? source.shortName(group) + " has no conflicts in these years."
             : source.shortName(group) + " fought " + rows.length + (rows.length === 1 ? " group" : " groups")
-                + " in these years; most " + sortBy + " with " + source.shortName(rows[0].name)
-                + " (" + source.formatNumber(rows[0][sortBy]) + "). Click a row to add both to the graph.");
+                + " in these years, and its conflict with " + source.shortName(rows[0].name) + " had the most " + sortBy
+                + " (" + source.formatNumber(rows[0][sortBy]) + "). Click a row to add both groups to the graph.");
 
         let items = list.selectAll("button.rival")
             .data(rows, d => d.name)

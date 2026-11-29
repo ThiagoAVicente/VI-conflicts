@@ -689,15 +689,16 @@ function showMetrics() {
 
     let subject = isShown("both") ? "Deaths and events of" : isShown("deaths") ? "Deaths from" : "Events of";
 
-    root.select("#subtitle").text(subject + " organised violence by state. Source: UCDP GED, Brazil events, 1993-2025.");
+    root.select("#subtitle").text(subject + " organised violence in each state of Brazil, from the UCDP GED events of 1993 to 2025.");
 
     // how to read the colours of the map, which depend on the mode and on the metrics shown
     let unit = isShown("both") ? "deaths (red) or events (blue)" : isShown("deaths") ? "deaths" : "events";
     let years = getStartYear() === getEndYear() ? String(getEndYear()) : getStartYear() + "-" + getEndYear();
 
     root.select("#howTo").text(isCompare()
-        ? "Red = more " + (isShown("both") ? "deaths or events" : unit) + " in " + getEndYear() + " than in " + getStartYear() + ", blue = fewer, grey = no change. Click a state for its details; click more to compare them."
-        : "Darker = more " + unit + " in " + years + ". Click a state for its details; click more to compare them.");
+        ? "Red states had more " + (isShown("both") ? "deaths or events" : unit) + " in " + getEndYear() + " than in " + getStartYear()
+            + ", blue states had fewer and grey ones did not change. Click a state to see its details, and click more states to compare them."
+        : "The darker the state, the more " + unit + " it had in " + years + ". Click a state to see its details, and click more states to compare them.");
 }
 
 function formatNumber(value) {

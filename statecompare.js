@@ -71,7 +71,7 @@ export function createStateCompare(root, source) {
         let oneYear = firstYear === lastYear;
 
         section.select(".sumSwitch").style("display", oneYear ? "none" : null);
-        section.select(".stateCompareNote").text(oneYear ? "Each year alone; the selected year is marked and has the same numbers as the table below."
+        section.select(".stateCompareNote").text(oneYear ? "Each year is shown alone, and the selected year is marked with the same numbers as the table below."
             : !cumulative ? "Year by year." : "Added up from " + firstYear + ".");
 
         // the charts are drawn again: the height stays while they are, so the page does not shrink and

@@ -921,8 +921,8 @@ function updatePlaceLegend(places) {
     // no sample dots: the size has no classes, the area is the deaths. The biggest dot on the map is named instead
     let biggest = d3.greatest(places, d => d.deaths);
 
-    legend.append("span").append("text").text("dot area = deaths" + (biggest
-        ? " · biggest: " + biggest.place + " (" + formatNumber(biggest.deaths) + ")"
+    legend.append("span").append("text").text("The area of a dot shows its deaths" + (biggest
+        ? ", and the biggest is " + biggest.place + " (" + formatNumber(biggest.deaths) + ")"
         : ""));
 }
 
@@ -970,7 +970,7 @@ function updateCaption(list, places) {
 
     if ( hiddenDeaths > 0 ) {
         precisionText = formatNumber(hiddenDeaths) + " of " + formatNumber(shownDeaths + hiddenDeaths)
-            + " deaths have no exact place: they are in the graph, not on the map.";
+            + " deaths have no exact place, so they are counted in the graph but not drawn on the map.";
     }
     d3.select("#captionPrecision").text(precisionText).property("hidden", precisionText === "");
 

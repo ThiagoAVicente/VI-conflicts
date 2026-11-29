@@ -271,7 +271,7 @@ export function createCompare(root, source) {
             (cumulative ? "Added up from " + source.getPeriod()[0] + ". " : "Year by year. ")
             + ((!range.single && range.first === source.getPeriod()[0] && range.last === source.getPeriod()[1]) ? ""
                 : range.single ? "The vertical line is the year of the slider. " : "The grey band is the years of the slider. ")
-            + "An event counts for both of its sides; the dashed line counts it once."
+            + "An event counts for both of its sides, but the dashed line counts it only once."
             + (chosen.size >= MAX_GROUPS ? " At most " + MAX_GROUPS + " groups are compared (the first ones added to the graph)." : "")
             + (scope === "" ? "" : " Only the events in " + scope + "."));
     }
