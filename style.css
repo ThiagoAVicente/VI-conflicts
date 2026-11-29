@@ -732,6 +732,22 @@ aside {
     pointer-events: none;
 }
 
+/* the key of the hatch under the map, the same diagonal lines as on the states */
+.legendRow i.hatchKey {
+    border: 1px solid #c9c8c3;
+    background: repeating-linear-gradient(-45deg, rgba(196, 55, 43, 0.7) 0 1.5px, transparent 1.5px 5px);
+}
+
+/* the hatch of a state with deaths that have no exact place fades with the dots when another
+   group or conflict is hovered (the opacity of the layer itself is set by view2.js) */
+.unplaced {
+    transition: filter 0.15s;
+}
+
+.unplaced.dimmed {
+    filter: opacity(0.2);
+}
+
 .outline.selected {
     fill: #fcfcfb;
     stroke: #1a1a19;

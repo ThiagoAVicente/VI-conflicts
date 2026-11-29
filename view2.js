@@ -99,6 +99,8 @@ let simulation,
     netScale = 1,
     mapScale = 1,
     statePaths,
+    // the states drawn over with a hatch: their conflicts have deaths with no exact place
+    hatchPaths,
     projection,
     mapZoom,
     mapTransform = d3.zoomIdentity;
@@ -267,6 +269,27 @@ function newNode(name) {
         x: NET_WIDTH / 2 + Math.cos(angle) * 150,
         y: NET_HEIGHT / 2 + Math.sin(angle) * 120
     };
+}
+
+// the events of the graph that have no exact place (only the state), in the years and types shown,
+// added up by state: the map cannot draw them as dots, so it hatches their state instead
+function getUnplaced() {
+    let types = getCheckedTypes();
+
+    let list = graphGroups.length === 0 ? [] : events.filter(d => !d.precise && inSelection(d)
+        && d.year >= startYear && d.year <= endYear && types.includes(d.type)
+        && (selectedState === null || d.stateCode === selectedState));
+
+    let byState = d3.rollup(list,
+        group => ({
+            deaths: d3.sum(group, d => d.deaths),
+            events: group.length,
+            groups: new Set(group.flatMap(d => [ d.sideA, d.sideB ])),
+            pairs: new Set(group.map(d => linkKey(d.sideA, d.sideB)))
+        }),
+        d => d.stateCode);
+
+    return { list, byState };
 }
 
 // the events drawn on the map: the conflicts between the groups of the graph that have an exact place
@@ -588,6 +611,7 @@ function applyGroupHighlight() {
         nameLayer.selectAll("text").classed("dimmed", d => !pair.includes(d.id));
         dotLayer.selectAll("circle")
             .style("opacity", d => d.pairs !== undefined && d.pairs.has(link.key) ? null : 0.12);
+        hatchPaths.classed("dimmed", d => !d.unplaced || !d.unplaced.pairs.has(link.key));
         return;
     }
 
@@ -614,6 +638,7 @@ function applyGroupHighlight() {
     // the places where the group fought
     dotLayer.selectAll("circle")
         .style("opacity", d => name === null || (d.groups !== undefined && d.groups.has(name)) ? null : 0.12);
+    hatchPaths.classed("dimmed", d => name !== null && (!d.unplaced || !d.unplaced.groups.has(name)));
 }
 
 // moves the lines and the groups to the positions computed by the simulation
@@ -659,6 +684,21 @@ function drawPlaceMap() {
         .attr("height", MAP_HEIGHT)
         .on("click", () => selectState(null));
 
+    // diagonal lines in the colour of the dots: a state with deaths that have no exact place
+    svg.append("defs").append("pattern")
+        .attr("id", "unplacedHatch")
+        .attr("width", 6)
+        .attr("height", 6)
+        .attr("patternUnits", "userSpaceOnUse")
+        .attr("patternTransform", "rotate(45)")
+        .append("line")
+            .attr("x1", 0)
+            .attr("y1", 0)
+            .attr("x2", 0)
+            .attr("y2", 6)
+            .attr("stroke", PLACE_COLOR)
+            .attr("stroke-width", 2);
+
     // the states are scaled by the zoom; the dots only move and grow a little (see getDotScale),
     // so they are not stretched like the borders
     let stateLayer = svg.append("g");
@@ -671,10 +711,21 @@ function drawPlaceMap() {
             .attr("class", "outline")
             .attr("d", d3.geoPath().projection(projection))
             .on("click", (e, d) => selectState(d.id))
-            .on("mousemove", (e, d) => showTooltip(e, selectedState === d.id
+            .on("mousemove", (e, d) => showTooltip(e, describeUnplaced(d) + (selectedState === d.id
                 ? "Click to go back to Brazil"
-                : "Click to zoom into " + d.properties.name))
+                : "Click to zoom into " + d.properties.name)))
             .on("mouseout", hideTooltip);
+
+    // the hatch over the states (it lets the clicks and the pointer through to the state below)
+    hatchPaths = stateLayer.append("g")
+        .style("pointer-events", "none")
+        .selectAll("path")
+        .data(geoData.features)
+        .join("path")
+            .attr("class", "unplaced")
+            .attr("d", d3.geoPath().projection(projection))
+            .attr("fill", "url(#unplacedHatch)")
+            .style("opacity", 0);
 
     // state codes, only on the states big enough to hold them; like the dots they are
     // not scaled by the zoom, they only move (and they are hidden once a state is selected)
@@ -708,6 +759,8 @@ function drawPlaceMap() {
         .on("zoom", e => {
             mapTransform = e.transform;
             stateLayer.attr("transform", mapTransform);
+            // the hatch keeps the same spacing on screen at any zoom
+            svg.select("#unplacedHatch").attr("patternTransform", "scale(" + 1 / mapTransform.k + ") rotate(45)");
             placeLabels();
             dotLayer.selectAll("circle")
                 .attr("cx", d => placePosition(d)[0])
@@ -828,7 +881,8 @@ function zoomMap() {
 }
 
 function updatePlaceMap() {
-    let { list, places } = getPlaces();
+    let { list, places } = getPlaces(),
+        unplaced = getUnplaced();
 
     if ( playTimer !== null ) {
         updatePlayDots();
@@ -836,8 +890,37 @@ function updatePlaceMap() {
         updateYearDots(places);
     }
 
-    updatePlaceLegend(places);
-    updateCaption(list, places);
+    updateHatch(unplaced.byState);
+    updatePlaceLegend(places, unplaced.byState);
+    updateCaption(list, places, unplaced.list);
+}
+
+// hatches the states with deaths that have no exact place (see getUnplaced)
+function updateHatch(byState) {
+    hatchPaths.datum(function(d) {
+        d.unplaced = byState.get(d.id) || null;
+        return d;
+    });
+    // a state with a few such deaths is hatched lightly, one with many strongly (on the same
+    // fixed scale as the dots, so two selections can be compared)
+    hatchPaths.transition("hatch").duration(transitionTime())
+        .style("opacity", d => d.unplaced === null ? 0 : hatchOpacity(d.unplaced.deaths));
+    applyGroupHighlight();
+}
+
+let hatchOpacity = d3.scaleSqrt()
+    .domain([ 0, 1500 ])
+    .range([ 0.12, 0.7 ])
+    .clamp(true);
+
+// the first part of the tooltip of a state: its deaths with no exact place, if any
+function describeUnplaced(d) {
+    if ( !d.unplaced ) {
+        return "";
+    }
+    return d.properties.name + ": " + formatNumber(d.unplaced.deaths) + " deaths in "
+        + formatNumber(d.unplaced.events) + (d.unplaced.events === 1 ? " event" : " events")
+        + " with no exact place. ";
 }
 
 // while playing: a dot for every place of any year, sized by the frame of the player (see drawPlayFrame)
@@ -916,7 +999,7 @@ function updateYearDots(places) {
     applyGroupHighlight();
 }
 
-function updatePlaceLegend(places) {
+function updatePlaceLegend(places, byState) {
     let legend = d3.select("#placeLegend").html("");
     // no sample dots: the size has no classes, the area is the deaths. The biggest dot on the map is named instead
     let biggest = d3.greatest(places, d => d.deaths);
@@ -924,12 +1007,21 @@ function updatePlaceLegend(places) {
     legend.append("span").append("text").text("The area of a dot shows its deaths" + (biggest
         ? ", and the biggest is " + biggest.place + " (" + formatNumber(biggest.deaths) + ")"
         : ""));
+
+    // the key of the hatch, only while a state is hatched
+    if ( byState.size > 0 ) {
+        let key = legend.append("span");
+
+        // drawn with CSS: the pattern of the map is scaled by its zoom
+        key.append("i").attr("class", "hatchKey");
+        key.append("text").text("deaths with no exact place, only the state");
+    }
 }
 
 // the text around the map: the title (which conflicts are drawn), their numbers (deaths, events,
 // places, years), the deaths that cannot be drawn because they have no exact place, and the titles
 // of the network and the map (the zoomed state)
-function updateCaption(list, places) {
+function updateCaption(list, places, hidden) {
     let stateName = selectedState === null ? null : getStateName(selectedState);
     let where = stateName === null ? "" : " in " + stateName;
     let title = "Add groups to the graph to see where they fought. Click a state to zoom in.";
@@ -958,19 +1050,15 @@ function updateCaption(list, places) {
         }
     }
 
-    // the deaths of these conflicts that the map cannot draw (state-level records), said next to the map
-    // numbers, so a smaller total than in the graph and in View 1 is explained where it is seen
-    let types = getCheckedTypes(),
-        hidden = graphGroups.length === 0 ? [] : events.filter(d => !d.precise && inSelection(d)
-            && d.year >= startYear && d.year <= endYear && types.includes(d.type)
-            && (selectedState === null || d.stateCode === selectedState)),
-        hiddenDeaths = d3.sum(hidden, d => d.deaths),
+    // the deaths of these conflicts that have no exact place (state-level records): they are the hatched
+    // states, and the note says how many they are, so the total of the dots is explained where it is seen
+    let hiddenDeaths = d3.sum(hidden, d => d.deaths),
         shownDeaths = d3.sum(list, d => d.deaths),
         precisionText = "";
 
     if ( hiddenDeaths > 0 ) {
         precisionText = formatNumber(hiddenDeaths) + " of " + formatNumber(shownDeaths + hiddenDeaths)
-            + " deaths have no exact place, so they are counted in the graph but not drawn on the map.";
+            + " deaths have no exact place and are shown as hatched states, not as dots.";
     }
     d3.select("#captionPrecision").text(precisionText).property("hidden", precisionText === "");
 
