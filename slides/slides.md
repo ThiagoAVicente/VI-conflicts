@@ -232,7 +232,36 @@ Graph builder: groups are added from the search · size and width = deaths · da
 
 </div>
 
-<!-- 0:40 -->
+<!-- 0:35 -->
+
+---
+
+# Paper prototype test
+
+<div class="soft -mt-2 mb-6">26/10 · 5 classmates · low-fidelity prototype with three views</div>
+
+<div class="grid grid-cols-[1fr_1.6fr] gap-10 items-start">
+<div>
+
+### Tasks
+
+1. Faction vs faction conflicts in Bahia in 2019
+2. *Os Manos* vs *Anti-Bala*, 2015–2025
+3. News coverage of the conflicts (View 3)
+
+</div>
+<div>
+
+### What changed
+
+- View 3 (news) **dropped**
+- New **"Who a group fought"**: how much each group fought the others
+- **Bigger titles, filters and legends** on every chart
+
+</div>
+</div>
+
+<!-- 0:15 -->
 
 ---
 
@@ -252,13 +281,13 @@ Graph builder: groups are added from the search · size and width = deaths · da
 table { font-size: 0.95rem; }
 </style>
 
-<!-- 0:20 -->
+<!-- 0:15 -->
 
 ---
 
 # User tests
 
-<div class="soft -mt-2 mb-3">3 participants (DETI students)· 7 tasks · ease from 1 to 5 · every participant did every task</div>
+<div class="soft -mt-2 mb-3">3 participants (DETI students) · 7 tasks · ease from 1 to 5 · every participant did every task</div>
 
 <div class="grid grid-cols-[2.4fr_1fr] gap-6 items-start">
 <div>
@@ -289,7 +318,7 @@ table { font-size: 0.85rem; }
 td, th { padding: 0.2rem 0.5rem !important; }
 </style>
 
-<!-- 0:20 -->
+<!-- 0:15 -->
 
 ---
 
@@ -307,22 +336,18 @@ td, th { padding: 0.2rem 0.5rem !important; }
 | *Play* over a period was the most confusing | **Plays from the first year of the period to the last** |
 | Went to the map first, asked for states in alphabetical order (T7) | Kept: heatmap rows by region, first year or total |
 
-<div class="soft mt-3">Paper prototype (26/10): <span class="todo">users, tasks, main problems</span></div>
-
 <style>
 table { font-size: 0.8rem; }
 td, th { padding: 0.15rem 0.5rem !important; }
 </style>
 
-<!-- 0:20 -->
+<!-- 0:15 -->
 
 ---
 layout: section
 ---
 
 # Demo video
-
-1 minute · <span class="todo">recorded by Name</span>
 
 <!--
 1:00. To play the video inside the slides, put it in public/demo.mp4 and replace this slide's content with:
@@ -351,8 +376,7 @@ layout: section
 ### Use of AI
 
 - **Claude (Anthropic)**: help writing the code of Views 1 and 2 and the data preparation script
-- Also used to draft these slides and capture the screenshots
-- <span class="todo">Other uses?</span>
+- Also used to draft these slides
 - The group reviewed everything and is responsible for the content
 
 </div>
@@ -362,8 +386,8 @@ layout: section
 
 | Student                          | Work                          |
 | -------------------------------- | ----------------------------- |
-| <span class="todo">Name 1</span> | <span class="todo">50%</span> |
-| <span class="todo">Name 2</span> | <span class="todo">50%</span> |
+| Tiago Oliveira | 50% |
+| Thiago Vicente | 50% |
 
 </div>
 </div>
