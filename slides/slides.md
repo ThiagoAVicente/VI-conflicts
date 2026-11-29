@@ -60,7 +60,7 @@ image: /photos/manaus-2017.jpg
 
 **Users:** journalists and researchers on public security, NGO and policy analysts. At their desk, before a story or a report, they look for **where**, **when** and **who**.
 
-<div class="abs-br m-3 max-w-[45%] text-right text-xs text-white bg-black/60 px-2 py-1 rounded">
+<div class="abs-br mr-3 mb-10 max-w-[45%] text-right text-xs text-white bg-black/60 px-2 py-1 rounded">
 Manaus, January 2017: police enter a jail after faction massacres · Marcelo Camargo/Agência Brasil, CC BY 2.0
 </div>
 
