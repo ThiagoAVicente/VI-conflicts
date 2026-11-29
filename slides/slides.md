@@ -179,10 +179,15 @@ Ceará explodes in 2017–2021, then the violence moves across the North-East an
 
 # View 2 · Who fought whom, and where <span class="op-50">(Q3, Q4)</span>
 
-<img src="/img/v2_network.png" class="shot mx-auto h-88" />
-
-<div class="soft mt-2 text-center">
-Size and width = deaths · dashed = attacks on civilians · map: dot area = deaths, hatched = no exact place
+<div class="grid grid-cols-2 gap-6 items-start">
+<div>
+  <img src="/img/v2_network.png" class="shot" />
+  <div class="soft mt-1">Groups and their conflicts · size and width = deaths · dashed = attacks on civilians</div>
+</div>
+<div>
+  <img src="/img/v2_map.png" class="shot" />
+  <div class="soft mt-1">Map zoomed into Ceará · dot area = deaths · <b>hatched</b>: the 62 records that only give the state</div>
+</div>
 </div>
 
 <!-- 0:50 -->
@@ -191,24 +196,13 @@ Size and width = deaths · dashed = attacks on civilians · map: dot area = deat
 
 # View 2 · Rivals and trends <span class="op-50">(Q3, Q2)</span>
 
-<div class="grid grid-cols-[2.6fr_1fr] gap-6 items-start">
-<div class="flex flex-col gap-2">
+<div class="grid grid-cols-[1.1fr_1fr] gap-6 items-center mb-3">
   <img src="/img/v2_rivals.png" class="shot" />
-  <img src="/img/v2_compare.png" class="shot" />
-</div>
-<div>
-
-**Rivals** of a group, by deaths
-
-**Compare** up to 8 groups
-
-<div class="card warn mt-6">
-<h3>No exact place</h3>
-<span class="text-base">62 records only give the state: the map hatches the state instead of drawing a dot</span>
+  <div><b>Who a group fought</b>: its rivals, by deaths or events, in the years of the slider</div>
 </div>
 
-</div>
-</div>
+<img src="/img/v2_compare.png" class="shot" />
+<div class="soft mt-1"><b>Compare groups over time</b>: up to 8 groups, added up or per year</div>
 
 <!-- 0:40 -->
 
