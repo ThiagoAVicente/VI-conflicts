@@ -2062,3 +2062,42 @@ header .howTo {
 .precisionNote[hidden] {
     display: none;
 }
+
+/* the explanation of the year controls, under them */
+.controlsHelp {
+    margin: 4px 0 0;
+}
+
+/* a shadow at the top or the bottom of the side panel when there is more to scroll to */
+aside {
+    background:
+        linear-gradient(#fcfcfb 30%, rgba(252, 252, 251, 0)) top / 100% 24px no-repeat local,
+        linear-gradient(rgba(252, 252, 251, 0), #fcfcfb 70%) bottom / 100% 24px no-repeat local,
+        radial-gradient(farthest-side at 50% 0, rgba(0, 0, 0, 0.18), rgba(0, 0, 0, 0)) top / 100% 10px no-repeat scroll,
+        radial-gradient(farthest-side at 50% 100%, rgba(0, 0, 0, 0.18), rgba(0, 0, 0, 0)) bottom / 100% 10px no-repeat scroll;
+}
+
+/* with two maps each legend needs a third row, so the legends take the height they need and the maps shrink a little */
+#map:has(.mapCell + .mapCell) .mapLegend {
+    height: 84px;
+}
+
+/* the marker of the moment being played: the period stays on the slider and this round marker goes along it */
+.playHead {
+    position: absolute;
+    top: 3px;
+    width: 14px;
+    height: 14px;
+    margin-left: -7px;
+    box-sizing: border-box;
+    border: 2px solid #fcfcfb;
+    border-radius: 50%;
+    background: #c4372b;
+    box-shadow: 0 0 0 1px #c4372b;
+    pointer-events: none;
+    z-index: 3;
+}
+
+.playHead[hidden] {
+    display: none;
+}

@@ -6,7 +6,7 @@ Visual exploration of organised violence in Brazil (1993-2025), for Information 
 
 `explore.html` has the two views, switched with the tabs at the top (the year, filters and selection of each view are kept when you switch):
 
-- **View 1** (`#states`): maps of Brazil coloured by the deaths and/or the number of events in each state (the user picks the metric, or both side by side), with a year slider (Single year, Compare two years, or the sum of a Range of years; play goes through the years, sliding the range over time), a type-of-event filter, a side panel with the details of a state and bar charts of each metric per year.
+- **View 1** (`#states`): maps of Brazil coloured by the deaths and/or the number of events in each state (the user picks the metric, or both side by side), with a year slider (Single year, Compare two years, or the sum of a Range of years; play goes through the years one at a time, and in a period from its first year to its last), a type-of-event filter, a side panel with the details of a state and bar charts of each metric per year.
 - **View 2** (`#groups`): a graph builder: groups are added to the network from the search box or with Add all, and clicking a node takes it out; the links are the conflicts between the groups in the graph (dotted links are attacks on civilians, size and width are deaths). The map of Brazil draws the events of those conflicts as dots (size is deaths) and the year range moves to the years they were active. It only uses events with an exact place (`where_prec` 1-3); the 62 records with only a state-level location are left out, with a note under the map.
 
 ## How to run

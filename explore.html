@@ -116,6 +116,9 @@
                         </p>
                         <p id="panelCompare"></p>
                         <h3 id="conflictTitle">Main conflicts</h3>
+                        <p class="areaHelp conflictHelp">
+                            Click a conflict to open it in the network (View 2).
+                        </p>
                         <div id="conflictList"></div>
 
                         <!-- one bar chart per metric shown -->
@@ -177,6 +180,7 @@
                 <span class="minYear"></span>
                 <div class="yearRange oneHandle">
                     <div class="rangeTrack"><div class="rangeFill"></div></div>
+                    <div class="playHead" hidden></div>
                     <input
                         id="baseSlider"
                         type="range"
@@ -199,6 +203,11 @@
                     <select class="yearTo" aria-label="Last year"></select>
                 </span>
             </section>
+            <p class="areaHelp controlsHelp">
+                <b>One year</b>: the map shows one year. <b>Compare years</b>:
+                the change from one year to another. <b>Period</b>: the total
+                of the years in between. <b>Play</b> goes through the years one at a time; in a period, from its first year to its last.
+            </p>
 
             <!-- the states picked on the map, compared year by year -->
             <section class="stateCompare" hidden>
@@ -529,6 +538,7 @@
                 <span class="minYear"></span>
                 <div class="yearRange">
                     <div class="rangeTrack"><div class="rangeFill"></div></div>
+                    <div class="playHead" hidden></div>
                     <input
                         id="startSlider"
                         class="mainSlider"
@@ -550,6 +560,10 @@
                     <select class="yearTo" aria-label="Last year"></select>
                 </span>
             </section>
+            <p class="areaHelp controlsHelp">
+                <b>One year</b>: only that year. <b>Period</b>: the years
+                between the two handles. <b>Play</b> goes through the years one at a time; in a period, from its first year to its last.
+            </p>
 
             <section class="compare">
                 <div class="compareHead">

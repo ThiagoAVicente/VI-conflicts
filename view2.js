@@ -59,7 +59,9 @@ let events = [],
     playPosition = null,
     // the number of years after the first one in the window being played: 0 in Single mode,
     // in Range mode the period keeps its width and slides to the right
-    playWidth = 0;
+    playWidth = 0,
+    // while a period plays, one year after the other: the period to bring back when it ends
+    playPeriod = null;
 
 // while playing, a dot keeps the size of its year and only changes in the middle of the
 // way to the next year (this part of the year), so each year can be read before it changes
@@ -426,7 +428,11 @@ let dragNode = d3.drag()
 function updateNetwork() {
     let { nodes, links } = buildGraph();
 
-    d3.select("#network .emptyHint").style("display", nodes.length === 0 ? null : "none");
+    // with groups in the graph but none of them fighting here in these years, say that instead of asking for a group
+    d3.select("#network .emptyHint")
+        .text(graphGroups.length === 0 ? "Search for a group to build the graph"
+            : "None of the groups in the graph fought here in these years and types")
+        .style("display", nodes.length === 0 ? null : "none");
 
     // the link force replaces the names in source/target by the node objects
     simulation.nodes(nodes);
@@ -1066,8 +1072,12 @@ function updateModeSwitch() {
 function updateSliders() {
     let position = year => (year - minYear) / (maxYear - minYear);
     let playing = playPosition !== null;
-    let first = playing ? playPosition : startYear,
-        last = playing ? playPosition + playWidth : endYear;
+    // while a period plays, the handles and the dropdowns keep saying the period and a round marker
+    // goes along it; the views show the year being played
+    let shownFirst = playPeriod !== null ? playPeriod[0] : startYear,
+        shownLast = playPeriod !== null ? playPeriod[1] : endYear;
+    let first = playing && playPeriod === null ? playPosition : shownFirst,
+        last = playing && playPeriod === null ? playPosition + playWidth : shownLast;
     let p0 = position(first),
         p1 = position(last);
 
@@ -1083,11 +1093,13 @@ function updateSliders() {
     // when the handles meet at the end, the first one goes on top so it can still be dragged back
     d3.select("#startSlider").style("z-index", startYear === maxYear ? 2 : null);
 
-    showYearSelects(root, startYear, endYear, singleYear ? null : "to");
+    showYearSelects(root, shownFirst, shownLast, singleYear ? null : "to");
+
+    root.select(".playHead")
+        .attr("hidden", playing && playPeriod !== null ? null : "")
+        .style("left", "calc(10px + (100% - 20px) * " + (playing ? (playPosition - minYear) / (maxYear - minYear) : 0) + ")");
     root.select(".yearRange").classed("oneHandle", singleYear);
 
-    // with every year in the range there is nothing to play through
-    root.select(".playButton").property("disabled", !singleYear && startYear === minYear && endYear === maxYear);
     updateModeSwitch();
 }
 
@@ -1097,6 +1109,7 @@ export function stopPlay() {
         playTimer.stop();
         playTimer = null;
         playPosition = null;
+        playPeriod = null;
         // back to whole years (only after playing: doing it on every call would undo
         // the user's drag before the slider is read)
         playWidth = 0;
@@ -1124,17 +1137,17 @@ function togglePlay() {
         singleYear = true;
     }
 
-    let width = singleYear ? 0 : endYear - startYear;
-    let first = startYear,
-        last = maxYear - width;
+    let width = 0,
+        first = startYear,
+        last = maxYear;
 
-    // nothing to play through when the window has every year
-    if ( last <= minYear && width > 0 ) {
-        return;
-    }
-
-    // at the end: from the start again
-    if ( first >= last ) {
+    if ( !singleYear ) {
+        // the years of the period one after the other, from its first year to its last; the period
+        // comes back when it ends
+        playPeriod = [ startYear, endYear ];
+        last = endYear;
+    } else if ( first >= last ) {
+        // at the end: from the start again
         first = minYear;
     }
 
@@ -1155,7 +1168,18 @@ function togglePlay() {
         drawPlayFrame();
 
         if ( playPosition >= last ) {
+            let period = playPeriod;
+
             stopPlay();
+
+            // the last year stays for a moment, then the period comes back (unless the user already did something)
+            if ( period !== null ) {
+                d3.timeout(() => {
+                    if ( playTimer === null && startYear === period[1] && endYear === period[1] ) {
+                        setYears(period[0], period[1]);
+                    }
+                }, PLAY_SPEED);
+            }
         }
     });
 
