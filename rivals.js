@@ -1,7 +1,7 @@
 // View 2: who a group fought. Pick a group and the groups it fought are listed, with the most deaths
 // (or events) first, with a bar for the conflicts between them in the years of the slider.
 // A click on a rival adds both groups to the graph.
-// Libraries: d3 v7 (global object d3), loaded in index.html.
+// Libraries: d3 v7 (global object d3), loaded in explore.html.
 
 import { createGroupSearch } from "./groupsearch.js";
 
@@ -56,6 +56,8 @@ export function createRivals(root, source) {
         return counts;
     }
 
+    // the list of the rivals of the chosen group, in the years of the slider: one row each, with a bar
+    // for its deaths or events (the order chosen), the total in text, and the ones in the graph marked
     function update() {
         // a group that has no events with these filters cannot stay chosen
         if ( group !== "" && !getCounts().has(group) ) {

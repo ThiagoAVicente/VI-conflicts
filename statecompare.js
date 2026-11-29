@@ -1,7 +1,7 @@
 // View 1: the comparison of the selected states (a click on the map adds a state), under the slider.
 // One line chart for each metric shown: a line for each selected state, on the same scale, over the years
 // of the slider (from its first to its last year; with one year, a dot for each state).
-// Libraries: d3 v7 (global object d3), loaded in index.html.
+// Libraries: d3 v7 (global object d3), loaded in explore.html.
 
 // colours of the compared states, in the order they are picked. The red and the blue (the hues of the
 // two metrics) come last, so the first states do not look like a metric
@@ -106,6 +106,9 @@ export function createStateCompare(root, source) {
             .on("click", (e, d) => source.onRemove(d.code));
     }
 
+    // one line chart for a metric: the lines of the selected states and their dashed total, over the
+    // years of the slider (with one year: every year, and that year marked). The parts are drawn by
+    // getSeries, drawYearMarks and drawHoverLayer below
     function drawChart(states, metric) {
         let [ first, last ] = source.getTimeline();
 
@@ -116,27 +119,8 @@ export function createStateCompare(root, source) {
             [ first, last ] = source.getFullTimeline();
         }
 
-        let years = d3.range(first, last + 1);
-
-        let picked = states.map(state => {
-            let byYear = d3.group(state.events, d => d.year);
-
-            let sum = 0;
-
-            return {
-                state: state,
-                values: years.map(year => {
-                    sum += metric.getValue(byYear.get(year) || []);
-                    return { year: year, value: cumulative && markedYear === null ? sum : metric.getValue(byYear.get(year) || []) };
-                })
-            };
-        });
-
-        // the states are different places: the total is the sum of their lines
-        let series = picked.concat({
-            state: TOTAL,
-            values: years.map((year, i) => ({ year: year, value: d3.sum(picked, s => s.values[i].value) }))
-        });
+        let years = d3.range(first, last + 1),
+            series = getSeries(states, metric, years, markedYear === null && cumulative);
 
         let block = charts.append("div").attr("class", "stateChart");
 
@@ -152,28 +136,30 @@ export function createStateCompare(root, source) {
             .attr("role", "img")
             .attr("aria-label", "Line chart of the " + metric.unit + " of " + states.map(d => d.name).join(", ") + " in each year");
 
-        let left = CHART_MARGIN.left,
-            right = width - CHART_MARGIN.right,
-            top = CHART_MARGIN.top,
-            base = CHART_HEIGHT - CHART_MARGIN.bottom;
+        let box = {
+            left: CHART_MARGIN.left,
+            right: width - CHART_MARGIN.right,
+            top: CHART_MARGIN.top,
+            base: CHART_HEIGHT - CHART_MARGIN.bottom
+        };
 
         // one year has no width: it goes in the middle
-        let x = d3.scaleLinear().domain([ first, last ]).range([ left, right ]),
+        let x = d3.scaleLinear().domain([ first, last ]).range([ box.left, box.right ]),
             y = d3.scaleLinear()
                 .domain([ 0, d3.max(series, s => d3.max(s.values, d => d.value)) || 1 ])
                 .nice(4)
-                .range([ base, top ]);
+                .range([ box.base, box.top ]);
 
         // light grid with the numbers on the left, like the bar charts of the details
         svg.append("g")
             .attr("class", "trendGrid")
-            .attr("transform", "translate(" + left + ",0)")
-            .call(d3.axisLeft(y).ticks(4).tickSize(-(right - left)).tickPadding(6).tickFormat(formatAxis));
+            .attr("transform", "translate(" + box.left + ",0)")
+            .call(d3.axisLeft(y).ticks(4).tickSize(-(box.right - box.left)).tickPadding(6).tickFormat(formatAxis));
 
         svg.append("g")
             .attr("class", "trendAxis")
-            .attr("transform", "translate(0," + base + ")")
-            .call(d3.axisBottom(x).tickValues(getTicks(years, right - left)).tickFormat(d3.format("d")).tickSize(3).tickPadding(5));
+            .attr("transform", "translate(0," + box.base + ")")
+            .call(d3.axisBottom(x).tickValues(getTicks(years, box.right - box.left)).tickFormat(d3.format("d")).tickSize(3).tickPadding(5));
 
         let line = d3.line().x(d => x(d.year)).y(d => y(d.value));
 
@@ -188,17 +174,46 @@ export function createStateCompare(root, source) {
                 .attr("stroke-width", 2)
                 .attr("stroke-linejoin", "round");
 
-        // the selected years (one in Single mode, two in Compare mode): a vertical line,
-        // a dot on each line and the year on top
+        // the selected years: one in Single mode, two in Compare mode
         let marked = markedYear !== null ? [ markedYear ] : source.isCompare() ? [ first, last ] : [];
 
+        drawYearMarks(svg, series, marked, x, y, box, first, last);
+        drawHoverLayer(svg, series, metric, x, y, box, first, last);
+    }
+
+    // the value of every year for each state (added up when added is true), and the total of the
+    // states as one more dashed line (the states are different places: the total is their sum)
+    function getSeries(states, metric, years, added) {
+        let picked = states.map(state => {
+            let byYear = d3.group(state.events, d => d.year),
+                sum = 0;
+
+            return {
+                state: state,
+                values: years.map(year => {
+                    let value = metric.getValue(byYear.get(year) || []);
+
+                    sum += value;
+                    return { year: year, value: added ? sum : value };
+                })
+            };
+        });
+
+        return picked.concat({
+            state: TOTAL,
+            values: years.map((year, i) => ({ year: year, value: d3.sum(picked, s => s.values[i].value) }))
+        });
+    }
+
+    // for each marked year: a vertical line, a dot on each line and the year on top
+    function drawYearMarks(svg, series, marked, x, y, box, first, last) {
         marked.forEach(year => {
             let mark = svg.append("g").attr("class", "yearMark");
             let i = year - first;
 
             mark.append("line")
                 .attr("x1", x(year)).attr("x2", x(year))
-                .attr("y1", top).attr("y2", base)
+                .attr("y1", box.top).attr("y2", box.base)
                 .attr("stroke", INK).attr("stroke-width", 1).attr("stroke-dasharray", "2 3").attr("opacity", 0.5);
             mark.selectAll("circle")
                 .data(series)
@@ -211,18 +226,20 @@ export function createStateCompare(root, source) {
                     .attr("stroke-width", 2);
             mark.append("text")
                 .attr("x", x(year))
-                .attr("y", top - 4)
+                .attr("y", box.top - 4)
                 .attr("text-anchor", year === last && marked.length > 1 ? "end" : year === first && marked.length > 1 ? "start" : "middle")
                 .attr("font-size", 11)
                 .attr("fill", INK)
                 .text(year);
         });
+    }
 
-        // the hovered year: a vertical line, a dot on each line and every value in the tooltip
+    // the hovered year: a vertical line, a dot on each line and every value in the tooltip
+    function drawHoverLayer(svg, series, metric, x, y, box, first, last) {
         let hover = svg.append("g").style("display", "none");
 
         hover.append("line")
-            .attr("y1", top).attr("y2", base)
+            .attr("y1", box.top).attr("y2", box.base)
             .attr("stroke", INK).attr("stroke-width", 1).attr("opacity", 0.4);
         hover.selectAll("circle")
             .data(series)
@@ -233,9 +250,9 @@ export function createStateCompare(root, source) {
                 .attr("stroke-width", 2);
 
         svg.append("rect")
-            .attr("x", left).attr("y", 0)
-            .attr("width", right - left)
-            .attr("height", base)
+            .attr("x", box.left).attr("y", 0)
+            .attr("width", box.right - box.left)
+            .attr("height", box.base)
             .attr("fill", "none")
             .attr("pointer-events", "all")
             .on("mousemove", e => {

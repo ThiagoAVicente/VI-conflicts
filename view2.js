@@ -1,7 +1,7 @@
 // View 2: network of the armed groups (who fought whom) next to a map of the places
 // of the selected conflict or group (where). Clicking a link or a group fills the map.
 // Pipeline: load data -> preprocess -> draw -> interaction.
-// Libraries: d3 v7 (global object d3), loaded in index.html.
+// Libraries: d3 v7 (global object d3), loaded in explore.html.
 
 let NET_WIDTH = 800,
     NET_HEIGHT = 400,
@@ -926,6 +926,9 @@ function updatePlaceLegend(places) {
         : ""));
 }
 
+// the text around the map: the title (which conflicts are drawn), their numbers (deaths, events,
+// places, years), the deaths that cannot be drawn because they have no exact place, and the titles
+// of the network and the map (the zoomed state)
 function updateCaption(list, places) {
     let stateName = selectedState === null ? null : getStateName(selectedState);
     let where = stateName === null ? "" : " in " + stateName;
@@ -1327,6 +1330,8 @@ function setupSearch() {
     });
 }
 
+// draws the network and the map, wires the controls and creates the two charts of the view
+// (who a group fought, and the comparison over time), then opens with the overview groups
 function setupVis() {
     [ minYear, maxYear ] = d3.extent(events, d => d.year);
     startYear = minYear;

@@ -2,7 +2,7 @@
 // years from the first to the last year of the slider, and the selected states (every state when none is
 // selected). The map adds the period up; the heatmap keeps each year apart, so it answers when each
 // state took part in the violence, and how it spread from state to state.
-// Libraries: d3 v7 (global object d3), loaded in index.html.
+// Libraries: d3 v7 (global object d3), loaded in explore.html.
 
 // the five regions of Brazil (IBGE), from north to south
 let REGIONS = [
@@ -145,6 +145,8 @@ export function createHeatmap(root, source) {
         return { height: y + MARGIN.bottom, regionLabels: regionLabels };
     }
 
+    // computes everything the heatmap needs for the current metric, years and states (rows, the
+    // x scale of the years, the colour scale and the scale of the totals) and redraws every part
     function update() {
         let width = frame.node().clientWidth;
 
@@ -206,6 +208,9 @@ export function createHeatmap(root, source) {
         totalTitle.attr("x", x.range()[1] + TOTAL_GAP);
     }
 
+    // one row per state (data join by state code): the name, a mark when it is selected, a cell for
+    // each year (with its number when there is room) and the bar of its total on the right.
+    // moving: the rows slide to their new place (the order changed); numbers: write the values in the cells
     function drawRows(rows, x, fill, total, selected, moving, numbers) {
         // "2,666", or "2.7k" when the column is narrow
         let formatCell = value => value >= 1000 && x.bandwidth() < 44 ? d3.format(".2~s")(value) : source.formatNumber(value);

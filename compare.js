@@ -1,7 +1,7 @@
 // Compare chart of View 2 (under the year slider): one line for each group picked in the list,
 // with the deaths or the events over the years, added up or year by year. It follows the filters of
 // the view (types of event, zoomed state) and marks the years chosen on the slider.
-// Libraries: d3 v7 (global object d3), loaded in index.html.
+// Libraries: d3 v7 (global object d3), loaded in explore.html.
 
 import { simplify, byName } from "./text.js";
 
@@ -276,6 +276,9 @@ export function createCompare(root, source) {
             + (scope === "" ? "" : " Only the events in " + scope + "."));
     }
 
+    // the line chart: one line per picked group and the dashed total, with the years of the slider
+    // marked, the names at the end of the lines (when there are few) and the hover. The axes and the
+    // lines are drawn by drawAxes and drawLines below
     function drawChart({ years, series: picked, total }) {
         // the lines, with the dashed total last (it has no dot at the end)
         let series = total === null ? picked : picked.concat(total);
@@ -302,27 +305,46 @@ export function createCompare(root, source) {
             .attr("aria-label", "Line chart of the " + metric + " of " + series.map(d => source.shortName(d.name)).join(", ")
                 + " by year; the same numbers are in the table view");
 
-        let left = MARGIN.left,
-            right = width - MARGIN.right,
-            top = MARGIN.top,
-            bottom = height - MARGIN.bottom;
+        let box = {
+            left: MARGIN.left,
+            right: width - MARGIN.right,
+            top: MARGIN.top,
+            bottom: height - MARGIN.bottom
+        };
 
         let x = d3.scaleLinear()
             .domain(d3.extent(years))
-            .range([ left, right ]);
+            .range([ box.left, box.right ]);
 
         let max = d3.max(series, s => d3.max(s.values, d => d.value)) || 0;
-        let y = d3.scaleLinear().domain([ 0, max || 1 ]).nice(4).range([ bottom, top ]),
-            ticks = y.ticks(4);
+        let y = d3.scaleLinear().domain([ 0, max || 1 ]).nice(4).range([ box.bottom, box.top ]);
 
-        let format = getFormat(ticks);
+        drawAxes(svg, x, y, years, box);
 
-        // grid and axes: hairlines, the baseline a little darker
+        chart = { mark: svg.append("g"), x: x, top: box.top, bottom: box.bottom };
+        drawYears();
+
+        drawLines(svg, series, picked, x, y, years);
+
+        if ( series.length <= DIRECT_LABELS ) {
+            drawEndLabels(svg, series, y, box.right);
+        }
+
+        drawHover(svg, series, x, y, box);
+        applyHighlight();
+    }
+
+    // grid and axes: hairlines (the baseline a little darker), the values on the left, a year every
+    // 5 years below, and the name of the metric on top
+    function drawAxes(svg, x, y, years, box) {
+        let ticks = y.ticks(4),
+            format = getFormat(ticks);
+
         svg.append("g").selectAll("line")
             .data(ticks)
             .join("line")
-                .attr("x1", left)
-                .attr("x2", right)
+                .attr("x1", box.left)
+                .attr("x2", box.right)
                 .attr("y1", d => y(d))
                 .attr("y2", d => y(d))
                 .attr("stroke", d => d === 0 ? BASELINE : GRID)
@@ -331,7 +353,7 @@ export function createCompare(root, source) {
         svg.append("g").selectAll("text")
             .data(ticks)
             .join("text")
-                .attr("x", left - 8)
+                .attr("x", box.left - 8)
                 .attr("y", d => y(d))
                 .attr("dy", "0.32em")
                 .attr("text-anchor", "end")
@@ -345,7 +367,7 @@ export function createCompare(root, source) {
             .data(yearTicks)
             .join("text")
                 .attr("x", d => x(d))
-                .attr("y", bottom + 17)
+                .attr("y", box.bottom + 17)
                 .attr("text-anchor", "middle")
                 .attr("fill", SECONDARY)
                 .attr("font-size", 12)
@@ -353,16 +375,15 @@ export function createCompare(root, source) {
 
         svg.append("text")
             .attr("x", 4)
-            .attr("y", top - 12)
+            .attr("y", box.top - 12)
             .attr("text-anchor", "start")
             .attr("fill", SECONDARY)
             .attr("font-size", 12)
             .text(metric);
+    }
 
-        chart = { mark: svg.append("g"), x: x, top: top, bottom: bottom };
-        drawYears();
-
-        // the lines, 2px, and a dot at the end of each one
+    // the lines, 2px (the total dashed), and a dot at the end of the line of each picked group
+    function drawLines(svg, series, picked, x, y, years) {
         let line = d3.line()
             .x(d => x(d.year))
             .y(d => y(d.value));
@@ -389,13 +410,6 @@ export function createCompare(root, source) {
                 .attr("fill", d => d.color)
                 .attr("stroke", SURFACE)
                 .attr("stroke-width", 2);
-
-        if ( series.length <= DIRECT_LABELS ) {
-            drawEndLabels(svg, series, y, right);
-        }
-
-        drawHover(svg, series, x, y, { left, right, top, bottom });
-        applyHighlight();
     }
 
     // the group hovered anywhere in the view: its line stays, the others fade

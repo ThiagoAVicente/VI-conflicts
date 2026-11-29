@@ -1,7 +1,7 @@
 // View 1: maps of Brazil coloured by the deaths and/or the events in each state, for one year,
 // the change between two years or the sum of a range of years.
 // Pipeline: load data -> preprocess -> draw -> interaction.
-// Libraries: d3 v7 (global object d3), loaded in index.html.
+// Libraries: d3 v7 (global object d3), loaded in explore.html.
 
 import { enableTrackClick, fillYearSelects, showYearSelects, onYearSelect } from "./slider.js";
 import { createStateCompare, STATE_COLORS, MAX_STATES } from "./statecompare.js";
@@ -920,6 +920,9 @@ export function stopPlay() {
     root.select(".playButton").text("Play");
 }
 
+// Play / Pause. In Period mode it plays the years of the period one at a time, then brings the period
+// back; otherwise it moves the year (or the two compared years) up to the last year of the data.
+// The handles move continuously with a d3.timer and the views change each time a whole year is passed.
 function togglePlay() {
     if ( playTimer !== null ) {
         stopPlay();
