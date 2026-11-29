@@ -1,138 +1,189 @@
 <!doctype html>
 <html lang="en">
-    <head>
-        <meta charset="utf-8" />
-        <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <title>Conflicts in Brazil</title>
-        <link rel="stylesheet" href="style.css" />
-    </head>
-    <body class="homePage">
-        <nav class="navbar" aria-label="Views">
-            <span class="navBrand">Organised violence in Brazil</span>
-            <ul>
-                <li><a href="index.html" aria-current="page">Home</a></li>
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Conflicts in Brazil</title>
+    <link rel="stylesheet" href="style.css" />
+</head>
+
+<body class="homePage">
+    <nav class="navbar" aria-label="Views">
+        <span class="navBrand">Organised violence in Brazil</span>
+        <ul>
+            <li><a href="index.html" aria-current="page">Home</a></li>
+            <li>
+                <a href="explore.html#states"><span class="navNumber">1</span> States
+                    <small>deaths by state, year by year</small></a>
+            </li>
+            <li>
+                <a href="explore.html#groups"><span class="navNumber">2</span> Groups
+                    <small>who fought whom, and where</small></a>
+            </li>
+        </ul>
+    </nav>
+
+    <div class="home">
+        <header class="homeHero">
+            <h1>Conflicts in Brazil</h1>
+            <p class="homeLead">
+                A visual exploration of organised violence in Brazil from
+                1993 to 2025, almost all of it fighting between
+                drug-trafficking factions such as the Comando Vermelho, the
+                PCC and the GDE. Two linked views show where and when it
+                happened, and which groups fought each other. Made for
+                Information Visualisation 2026/27, University of Aveiro.
+            </p>
+
+            <div class="homeCards">
+                <a class="homeCard" href="explore.html#states">
+                    <img src="images/view1.jpg" alt="Map of Brazil with each state coloured by its deaths" />
+                    <span class="navNumber">1</span>
+                    <strong>States</strong>
+                    <span>Deaths and events in each state, year by year, and
+                        how the violence spread.</span>
+                </a>
+                <a class="homeCard" href="explore.html#groups">
+                    <img src="images/view2.jpg" alt="Network of the armed groups, linked by their conflicts" />
+                    <span class="navNumber">2</span>
+                    <strong>Groups</strong>
+                    <span>The armed groups, their conflicts, and where each
+                        conflict took place.</span>
+                </a>
+            </div>
+        </header>
+
+        <section class="homeSection">
+            <h2>Who it is for</h2>
+            <p>
+                The application is meant for journalists, researchers and
+                students who follow public security and organised crime in
+                Brazil. They use it at a desk, on a laptop or a larger
+                screen, to get an overview of where and when the violence
+                happened, to compare states and armed groups, and to find
+                the places of a given conflict before going into the news
+                or the reports behind it.
+            </p>
+
+            <h3>Questions it answers</h3>
+            <ol class="homeQuestions">
                 <li>
-                    <a href="explore.html#states"
-                        ><span class="navNumber">1</span> States
-                        <small>deaths by state, year by year</small></a
-                    >
+                    When did the violence grow, and how fast?
+                    <a href="explore.html#states">View 1</a>
                 </li>
                 <li>
-                    <a href="explore.html#groups"
-                        ><span class="navNumber">2</span> Groups
-                        <small>who fought whom, and where</small></a
-                    >
+                    Which states have the most deaths, and how did each
+                    state change between two years?
+                    <a href="explore.html#states">View 1</a>
                 </li>
-            </ul>
-        </nav>
+                <li>
+                    How did the violence spread from state to state?
+                    <a href="explore.html#states">View 1</a>
+                </li>
+                <li>
+                    Which armed groups fought each other, and which
+                    conflicts were the deadliest?
+                    <a href="explore.html#groups">View 2</a>
+                </li>
+                <li>
+                    Where did the fighting between a set of groups take
+                    place?
+                    <a href="explore.html#groups">View 2</a>
+                </li>
+                <li>
+                    How did the deaths of each group change over time?
+                    <a href="explore.html#groups">View 2</a>
+                </li>
+            </ol>
+        </section>
 
-        <div class="home">
-            <header class="homeHero">
-                <h1>Conflicts in Brazil</h1>
-                <p class="homeLead">
-                    A visual exploration of organised violence in Brazil from
-                    1993 to 2025, almost all of it fighting between
-                    drug-trafficking factions such as the Comando Vermelho, the
-                    PCC and the GDE. Two linked views show where and when it
-                    happened, and which groups fought each other. Made for
-                    Information Visualisation 2026/27, University of Aveiro.
-                </p>
+        <section class="homeSection">
+            <h2>The dataset</h2>
+            <p>
+                The
+                <a href="https://ucdp.uu.se/downloads/">UCDP Georeferenced Event Dataset (GED)</a>
+                Global, version 26.1, filtered to Brazil: 8,578 events with
+                19,913 deaths. An event is one use of armed force by an
+                organised group, against another group or against civilians,
+                that killed at least one person at a given place and date.
+                State borders come from
+                <a href="https://github.com/giuliano-macedo/geodata-br-states">geodata-br-states</a>.
+            </p>
 
-                <div class="homeCards">
-                    <a class="homeCard" href="explore.html#states">
-                        <span class="navNumber">1</span>
-                        <strong>States</strong>
-                        <span
-                            >Deaths and events in each state, year by year, and
-                            how the violence spread.</span
-                        >
-                    </a>
-                    <a class="homeCard" href="explore.html#groups">
-                        <span class="navNumber">2</span>
-                        <strong>Groups</strong>
-                        <span
-                            >The armed groups, their conflicts, and where each
-                            conflict took place.</span
-                        >
-                    </a>
-                </div>
-            </header>
+            <h3>Fields used</h3>
+            <p>The views use 11 of the dataset's 49 columns:</p>
+            <table class="homeTable">
+                <thead>
+                    <tr>
+                        <th>Field</th>
+                        <th>Used for</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><code>year</code></td>
+                        <td>The year slider and every chart over time.</td>
+                    </tr>
+                    <tr>
+                        <td><code>type_of_violence</code></td>
+                        <td>
+                            The type filter: 2 is faction vs faction, 3 is
+                            attacks on civilians.
+                        </td>
+                    </tr>
+                    <tr>
+                        <td><code>best</code></td>
+                        <td>The deaths (UCDP's best estimate).</td>
+                    </tr>
+                    <tr>
+                        <td><code>side_a</code>, <code>side_b</code></td>
+                        <td>The groups and links of the network.</td>
+                    </tr>
+                    <tr>
+                        <td><code>dyad_name</code></td>
+                        <td>The conflicts listed for a state.</td>
+                    </tr>
+                    <tr>
+                        <td><code>adm_1</code></td>
+                        <td>The state of each event, for the maps.</td>
+                    </tr>
+                    <tr>
+                        <td><code>adm_2</code></td>
+                        <td>The municipality, named in View 2.</td>
+                    </tr>
+                    <tr>
+                        <td>
+                            <code>latitude</code>, <code>longitude</code>
+                        </td>
+                        <td>The dots on the map of View 2.</td>
+                    </tr>
+                    <tr>
+                        <td><code>where_prec</code></td>
+                        <td>
+                            How exact the place is. View 2 leaves out the 62
+                            events known only to the state.
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </section>
 
-            <section class="homeSection">
-                <h2>The dataset</h2>
-                <p>
-                    The
-                    <a href="https://ucdp.uu.se/downloads/"
-                        >UCDP Georeferenced Event Dataset (GED)</a
-                    >
-                    Global, version 26.1, filtered to Brazil: 8,578 events with
-                    19,913 deaths. An event is one use of armed force by an
-                    organised group, against another group or against civilians,
-                    that killed at least one person at a given place and date.
-                    State borders come from
-                    <a
-                        href="https://github.com/giuliano-macedo/geodata-br-states"
-                        >geodata-br-states</a
-                    >.
-                </p>
+        <footer class="homeFooter">
+            <p>
+                Made by Tiago Oliveira (118772) and Thiago Vicente (121497)
+                for Information Visualisation 2026/27, University of Aveiro.
+            </p>
+            <p>
+                Data from the
+                <a href="https://ucdp.uu.se/downloads/">UCDP Georeferenced Event Dataset</a>
+                (version 26.1) and state borders from
+                <a href="https://github.com/giuliano-macedo/geodata-br-states">geodata-br-states</a>
+                (MIT licence). Built with
+                <a href="https://d3js.org/">d3.js v7</a>.
+            </p>
+        </footer>
+    </div>
+</body>
 
-                <h3>Fields used</h3>
-                <p>The views use 11 of the dataset's 49 columns:</p>
-                <table class="homeTable">
-                    <thead>
-                        <tr>
-                            <th>Field</th>
-                            <th>Used for</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr>
-                            <td><code>year</code></td>
-                            <td>The year slider and every chart over time.</td>
-                        </tr>
-                        <tr>
-                            <td><code>type_of_violence</code></td>
-                            <td>
-                                The type filter: 2 is faction vs faction, 3 is
-                                attacks on civilians.
-                            </td>
-                        </tr>
-                        <tr>
-                            <td><code>best</code></td>
-                            <td>The deaths (UCDP's best estimate).</td>
-                        </tr>
-                        <tr>
-                            <td><code>side_a</code>, <code>side_b</code></td>
-                            <td>The groups and links of the network.</td>
-                        </tr>
-                        <tr>
-                            <td><code>dyad_name</code></td>
-                            <td>The conflicts listed for a state.</td>
-                        </tr>
-                        <tr>
-                            <td><code>adm_1</code></td>
-                            <td>The state of each event, for the maps.</td>
-                        </tr>
-                        <tr>
-                            <td><code>adm_2</code></td>
-                            <td>The municipality, named in View 2.</td>
-                        </tr>
-                        <tr>
-                            <td>
-                                <code>latitude</code>, <code>longitude</code>
-                            </td>
-                            <td>The dots on the map of View 2.</td>
-                        </tr>
-                        <tr>
-                            <td><code>where_prec</code></td>
-                            <td>
-                                How exact the place is; View 2 leaves out the 62
-                                events known only to the state.
-                            </td>
-                        </tr>
-                    </tbody>
-                </table>
-            </section>
-        </div>
-    </body>
 </html>

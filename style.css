@@ -1581,6 +1581,46 @@ body.homePage {
     font-size: 17px;
 }
 
+/* the picture of the view, on top of the card */
+.homeCard img {
+    grid-column: 1 / -1;
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    object-fit: cover;
+    margin-bottom: 8px;
+    border: 1px solid #e6e5e1;
+    border-radius: 4px;
+    background: #fcfcfb;
+}
+
+/* each question with a link to the view that answers it */
+.homeQuestions {
+    margin: 0 0 12px;
+    padding-left: 22px;
+}
+
+.homeQuestions li {
+    margin-bottom: 6px;
+}
+
+.homeQuestions a {
+    margin-left: 6px;
+    font-size: 14px;
+    white-space: nowrap;
+}
+
+.homeFooter {
+    margin-top: 36px;
+    padding-top: 16px;
+    border-top: 1px solid #d8d7d2;
+    font-size: 13px;
+    color: #55554f;
+}
+
+.homeFooter p {
+    margin: 0 0 8px;
+}
+
 .homeCard span:last-child {
     grid-column: 1 / -1;
     font-size: 14px;
