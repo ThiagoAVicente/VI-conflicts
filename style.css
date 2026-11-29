@@ -1916,3 +1916,19 @@ header .howTo {
 .rival {
     flex: none;
 }
+
+/* the deaths that only have a state-level place: visible, because the total differs from View 1 */
+.precisionNote {
+    margin: 8px 0 0;
+    padding: 8px 10px;
+    font-size: 13px;
+    line-height: 1.35;
+    color: #1c1d1f;
+    background: #fdf1d6;
+    border-left: 4px solid #c98a00;
+    border-radius: 4px;
+}
+
+.precisionNote[hidden] {
+    display: none;
+}

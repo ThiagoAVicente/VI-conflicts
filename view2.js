@@ -45,7 +45,6 @@ let MAX_ZOOM = 10,
     ZOOM_PADDING = 0.85;
 
 let events = [],
-    impreciseEvents = [],
     geoData,
     minYear,
     maxYear,
@@ -115,8 +114,8 @@ export function startView2(geo, rows) {
     geoData = geo;
 
     let all = prepareEvents(rows);
-    events = all.filter(d => d.precise);
-    impreciseEvents = all.filter(d => !d.precise);
+    // the graph and the lists count every event; the map only draws the ones with an exact place
+    events = all;
     setupVis();
 }
 
@@ -221,9 +220,9 @@ function newNode(name) {
     };
 }
 
-// the events drawn on the map: the conflicts between the groups of the graph
+// the events drawn on the map: the conflicts between the groups of the graph that have an exact place
 function getMapEvents(list) {
-    return list.filter(inSelection);
+    return list.filter(d => d.precise && inSelection(d));
 }
 
 // the places of those events: one dot per coordinate
@@ -804,7 +803,7 @@ function updateCaption(list, places) {
 
     if ( graphGroups.length > 0 ) {
         if ( list.length === 0 ) {
-            numbers = "No events with an exact place in " + formatYears([ startYear, endYear ]) + " for these types.";
+            numbers = "No events with an exact place on the map in " + formatYears([ startYear, endYear ]) + " for these types.";
         } else {
             numbers = formatNumber(d3.sum(list, d => d.deaths)) + " deaths · "
                 + formatNumber(list.length) + " events · "
@@ -813,16 +812,34 @@ function updateCaption(list, places) {
         }
     }
 
+    // the deaths of these conflicts that the map cannot draw (state-level records), said next to the map
+    // numbers, so a smaller total than in the graph and in View 1 is explained where it is seen
+    let types = getCheckedTypes(),
+        hidden = graphGroups.length === 0 ? [] : events.filter(d => !d.precise && inSelection(d)
+            && d.year >= startYear && d.year <= endYear && types.includes(d.type)
+            && (selectedState === null || d.stateCode === selectedState)),
+        hiddenDeaths = d3.sum(hidden, d => d.deaths),
+        shownDeaths = d3.sum(list, d => d.deaths),
+        precisionText = "";
+
+    if ( hiddenDeaths > 0 ) {
+        precisionText = "The map shows only the events with an exact place: " + formatNumber(shownDeaths) + " of the "
+            + formatNumber(shownDeaths + hiddenDeaths) + " deaths of these conflicts. The other " + formatNumber(hiddenDeaths)
+            + " deaths (" + formatNumber(hidden.length) + (hidden.length === 1 ? " event" : " events")
+            + ") are only known by state, so they are in the graph but not on the map.";
+    }
+    d3.select("#captionPrecision").text(precisionText).property("hidden", precisionText === "");
+
     d3.select("#captionTitle").text(title).classed("hint", graphGroups.length === 0);
     d3.select("#captionNumbers").text(numbers);
 
     // the records left out, counted for the zoomed state only
-    let left = impreciseEvents.filter(d => selectedState === null || d.stateCode === selectedState);
+    let left = events.filter(d => !d.precise && (selectedState === null || d.stateCode === selectedState));
 
     d3.select("#captionNote").text(left.length === 0
         ? "All the records" + where + " have an exact place."
         : "Records with only a state-level location (" + formatNumber(left.length) + " records, "
-            + formatNumber(d3.sum(left, d => d.deaths)) + " deaths" + where + ") are not in this view.");
+            + formatNumber(d3.sum(left, d => d.deaths)) + " deaths" + where + ") are in the graph but not on the map.");
 
     d3.select("#mapTitle").text(stateName === null ? "Brazil" : stateName);
     d3.select("#networkTitle").text(stateName === null
