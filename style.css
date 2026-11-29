@@ -626,12 +626,12 @@ aside {
     background: #efeeea;
 }
 
-/* white halo so the labels stay readable over the links */
+/* white halo so the labels stay readable over the links
+   (the font size and the halo width are set by view2.js, in screen pixels) */
 .nodeName {
-    font-size: 11px;
+    font-weight: 600;
     paint-order: stroke;
     stroke: #fcfcfb;
-    stroke-width: 3.5px;
     stroke-linejoin: round;
     pointer-events: none;
 }

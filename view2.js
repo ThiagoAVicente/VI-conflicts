@@ -15,6 +15,7 @@ import { enableTrackClick, fillYearSelects, showYearSelects, onYearSelect } from
 import { createCompare } from "./compare.js";
 import { createRivals } from "./rivals.js";
 import { createGroupSearch } from "./groupsearch.js";
+import { watchScreenScale } from "./screenscale.js";
 
 // every view looks for its elements inside its own part of the page
 let root = d3.select("#view2");
@@ -25,6 +26,13 @@ let REDUCED_MOTION = window.matchMedia("(prefers-reduced-motion: reduce)").match
 // or a wider region. Those records cannot be placed on the map, so the whole view leaves
 // them out and says so under the map.
 let MAX_PRECISION = 3;
+
+// size on screen, in pixels, of the names of the groups and of the state codes of the map (the codes
+// grow with the zoom up to the second size); the SVGs scale with the page, so these are turned into
+// SVG units with the scale of each SVG on screen (see screenscale.js)
+let NODE_NAME_PX = 13,
+    MAP_LABEL_PX = 11,
+    MAP_LABEL_MAX_PX = 20;
 
 // long names shortened in the labels
 let SHORT_NAMES = new Map([ [ "Comando Vermelho", "CV" ] ]);
@@ -87,6 +95,9 @@ let simulation,
     nameLayer,
     dotLayer,
     labelLayer,
+    // screen pixels per SVG unit of the network and of the map
+    netScale = 1,
+    mapScale = 1,
     statePaths,
     projection,
     mapZoom,
@@ -210,11 +221,40 @@ function buildGraph() {
 
     nodes.forEach(d => {
         d.r = nodeRadius(d.deaths);
-        d.labelWidth = shortName(d.id).length * 6.2;
+        d.labelWidth = getLabelWidth(d);
     });
     links.forEach(d => d.width = linkWidth(d.deaths));
 
     return { nodes, links };
+}
+
+// size of the names of the groups in SVG units, and the width of a name (about 0.6 of the size per letter)
+function getNameSize() {
+    return NODE_NAME_PX / netScale;
+}
+
+function getLabelWidth(d) {
+    return shortName(d.id).length * 0.65 * getNameSize();
+}
+
+// the middle of the groups on the x axis (updated by the layout): the names point away from it,
+// so they sit on the outside of the graph and not over the lines between the groups
+let graphCentre = NET_WIDTH / 2;
+
+function updateGraphCentre(nodes) {
+    graphCentre = nodes.length > 0 ? d3.mean(nodes, d => d.x) : NET_WIDTH / 2;
+}
+
+// the side of the circle where the name goes: -1 left, 1 right (the other one if it would leave the frame)
+function getNameSide(d) {
+    let side = d.x < graphCentre ? -1 : 1;
+
+    if ( side < 0 && d.x - d.r - 4 - d.labelWidth < 0 ) {
+        side = 1;
+    } else if ( side > 0 && d.x + d.r + 4 + d.labelWidth > NET_WIDTH ) {
+        side = -1;
+    }
+    return side;
 }
 
 // a new group starts on a ring around the centre, at an angle taken from its name,
@@ -341,6 +381,18 @@ function drawNetwork() {
     // the names are above every circle and line
     nameLayer = svg.append("g").style("pointer-events", "none");
 
+    // the network scales with the page: the names keep their size on screen, and the layout makes
+    // room for their new width
+    watchScreenScale(svg.node(), NET_WIDTH, NET_HEIGHT, scale => {
+        netScale = scale;
+        nameLayer.style("font-size", getNameSize() + "px")
+            .style("stroke-width", 4 / scale + "px");
+        nodeLayer.selectAll("g.node").each(d => d.labelWidth = getLabelWidth(d));
+        if ( simulation.nodes().length > 0 ) {
+            simulation.alpha(0.3).restart();
+        }
+    });
+
     simulation = d3.forceSimulation()
         // the link length counts the size of both circles, so two large groups do not touch
         .force("link", d3.forceLink().id(d => d.id).distance(l => 70 + l.source.r + l.target.r).strength(0.3))
@@ -353,16 +405,16 @@ function drawNetwork() {
         .on("tick", paintNetwork);
 }
 
-// the box of a group: the circle and its name (on the right of the circle, or on the left near the right edge)
+// the box of a group: the circle and its name (on the side given by getNameSide)
 function getBox(d) {
-    let side = d.x > NET_WIDTH * 0.6 ? -1 : 1,
+    let side = getNameSide(d),
         width = 2 * d.r + d.labelWidth + 8;
 
     return {
         x: d.x + side * (d.labelWidth + 4) / 2,
         y: d.y,
         halfWidth: width / 2 + 3,
-        halfHeight: Math.max(d.r, 8) + 3
+        halfHeight: Math.max(d.r, getNameSize() * 0.6) + 3
     };
 }
 
@@ -376,6 +428,7 @@ function boxCollide() {
             d.x = Math.max(d.r + 4, Math.min(NET_WIDTH - d.r - 4, d.x));
             d.y = Math.max(d.r + 4, Math.min(NET_HEIGHT - d.r - 4, d.y));
         });
+        updateGraphCentre(nodes);
 
         for ( let pass = 0; pass < 4; pass++ ) {
             for ( let i = 0; i < nodes.length; i++ ) {
@@ -489,7 +542,7 @@ function updateNetwork() {
         .data(nodes, d => d.id)
         .join("text")
             .attr("class", "nodeName")
-            .attr("dy", 4)
+            .attr("dy", "0.35em")
             .text(d => shortName(d.id));
 
     simulation.alpha(0.8).restart();
@@ -581,10 +634,11 @@ function paintNetwork() {
     let groups = nodeLayer.selectAll("g.node")
         .attr("transform", d => "translate(" + d.x + "," + d.y + ")");
 
-    // names on the right of the circle, or on the left near the right edge
+    // names on the outer side of each circle (see getNameSide)
+    updateGraphCentre(nodeLayer.selectAll("g.node").data());
     nameLayer.selectAll("text")
-        .attr("text-anchor", d => d.x > NET_WIDTH * 0.6 ? "end" : "start")
-        .attr("x", d => d.x + (d.x > NET_WIDTH * 0.6 ? -(d.r + 4) : d.r + 4))
+        .attr("text-anchor", d => getNameSide(d) < 0 ? "end" : "start")
+        .attr("x", d => d.x + getNameSide(d) * (d.r + 4))
         .attr("y", d => d.y);
 }
 
@@ -630,9 +684,15 @@ function drawPlaceMap() {
         .data(geoData.features.filter(d => pathMaker.area(d) > 500))
         .join("text")
             .attr("class", "outlineLabel")
-            .attr("x", d => labelPosition(d)[0])
-            .attr("y", d => labelPosition(d)[1] + 3)
+            .attr("dy", "0.35em")
             .text(d => d.id);
+    placeLabels();
+
+    // the map scales with the page: the codes keep their size on screen
+    watchScreenScale(svg.node(), MAP_WIDTH, MAP_HEIGHT, scale => {
+        mapScale = scale;
+        placeLabels();
+    });
 
     // the map is zoomed by hand too: Ctrl/⌘ + wheel (a plain wheel still scrolls the page), dragging
     // with the mouse, two fingers on a phone (one finger scrolls the page) and the + / − buttons
@@ -648,13 +708,7 @@ function drawPlaceMap() {
         .on("zoom", e => {
             mapTransform = e.transform;
             stateLayer.attr("transform", mapTransform);
-            // the state codes grow with the zoom like the dots (10px on the whole country, at most 22px)
-            let labelSize = Math.min(22, 10 * getDotScale());
-
-            labelLayer.selectAll("text")
-                .style("font-size", labelSize + "px")
-                .attr("x", d => labelPosition(d)[0])
-                .attr("y", d => labelPosition(d)[1] + labelSize * 0.3);
+            placeLabels();
             dotLayer.selectAll("circle")
                 .attr("cx", d => placePosition(d)[0])
                 .attr("cy", d => placePosition(d)[1])
@@ -718,6 +772,18 @@ function getDotScale() {
 // position of a place on the screen: projected, then moved by the current zoom
 function placePosition(place) {
     return mapTransform.apply(projection([ place.lon, place.lat ]));
+}
+
+// the state codes follow the zoom and grow with it like the dots (MAP_LABEL_PX on the whole
+// country, at most MAP_LABEL_MAX_PX), at that size on screen
+function placeLabels() {
+    let size = Math.min(MAP_LABEL_MAX_PX, MAP_LABEL_PX * getDotScale()) / mapScale;
+
+    labelLayer.selectAll("text")
+        .style("font-size", size + "px")
+        .style("stroke-width", 3 / mapScale + "px")
+        .attr("x", d => labelPosition(d)[0])
+        .attr("y", d => labelPosition(d)[1]);
 }
 
 // position of the code of a state: the centre of the state, moved by the current zoom

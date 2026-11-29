@@ -6,6 +6,10 @@
 import { enableTrackClick, fillYearSelects, showYearSelects, onYearSelect } from "./slider.js";
 import { createStateCompare, STATE_COLORS, MAX_STATES } from "./statecompare.js";
 import { createHeatmap } from "./heatmap.js";
+import { watchScreenScale } from "./screenscale.js";
+
+// size of the state codes on screen, in pixels, whatever the size of the map
+let STATE_LABEL_PX = 12;
 
 let MAP_WIDTH = 620,
     MAP_HEIGHT = 600,
@@ -267,9 +271,15 @@ function drawMaps() {
             .join("text")
                 .attr("class", "stateLabel")
                 .attr("x", d => pathMaker.centroid(d)[0])
-                .attr("y", d => pathMaker.centroid(d)[1] + 3)
+                .attr("y", d => pathMaker.centroid(d)[1])
+                .attr("dy", "0.35em")
                 .attr("fill", "#1a1a19")
                 .text(d => d.id);
+
+        // the map scales with the page: the codes are sized in screen pixels so they stay readable
+        watchScreenScale(svg.node(), MAP_WIDTH, MAP_HEIGHT, scale => {
+            labels.style("font-size", STATE_LABEL_PX / scale + "px");
+        });
 
         let legend = cell.append("div").attr("class", "mapLegend");
 
