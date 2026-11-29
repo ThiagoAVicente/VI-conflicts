@@ -3,3 +3,4 @@ dist
 .slidev
 *.local
 conflicts-in-brazil.pdf
+*.pdf
