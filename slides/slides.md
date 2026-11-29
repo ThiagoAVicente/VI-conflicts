@@ -1,0 +1,396 @@
+---
+theme: default
+title: Conflicts in Brazil
+info: Final presentation, Information Visualisation 2026/27, Universidade de Aveiro.
+colorSchema: light
+aspectRatio: 16/9
+transition: fade
+drawings:
+  enabled: false
+layout: cover
+background: /photos/alemao-2010.jpg
+class: text-white
+---
+
+<!--
+10 minutes in total: about 9 min of slides + 1 min of video (the demo slide).
+Anything in yellow (class "todo") still needs to be filled in by the group.
+Speaker notes (like this one) hold the timing of each slide; see them with the presenter mode (p).
+-->
+
+# Conflicts in Brazil
+
+A visual exploration of organised violence, 1993–2025
+
+<div class="mt-12">
+<span>Tiago Oliveira 118772</span> · <span>Thiago Vicente 121497</span>
+</div>
+
+<div class="mt-2 text-sm opacity-80">
+Information Visualisation 2026/27 · DETI, Universidade de Aveiro · <span>TP1</span> · 30 November 2026
+</div>
+
+<div class="abs-br m-4 text-xs opacity-70">
+Complexo do Alemão, Rio de Janeiro, 2010 · Agência Brasil, CC BY 3.0 BR
+</div>
+
+<style>
+.slidev-layout.cover {
+  background-image: linear-gradient(rgba(0, 0, 0, 0.62), rgba(0, 0, 0, 0.62)),
+    url(/photos/alemao-2010.jpg) !important;
+}
+.slidev-layout.cover h1 + p { opacity: 0.85; }
+</style>
+
+<!-- 0:10 -->
+
+---
+layout: image-right
+image: /photos/manaus-2017.jpg
+---
+
+# The phenomenon and its users
+
+<p class="!opacity-100">Almost all of it is fighting between drug-trafficking factions: Comando Vermelho (CV), PCC, GDE and dozens of local gangs.</p>
+
+<div class="grid grid-cols-2 gap-4 my-4 stat">
+  <div><b>3,060</b><span>deaths in 2017, the worst year</span></div>
+  <div><b>52%</b><span>of all deaths were in Ceará</span></div>
+</div>
+
+**Users:** journalists and researchers on public security, NGO and policy analysts. At their desk, before a story or a report, they look for **where**, **when** and **who**.
+
+<div class="abs-br m-3 max-w-[45%] text-right text-xs text-white bg-black/60 px-2 py-1 rounded">
+Manaus, January 2017: police enter a jail after faction massacres · Marcelo Camargo/Agência Brasil, CC BY 2.0
+</div>
+
+<!-- 0:45 -->
+
+---
+
+# The data: UCDP Georeferenced Event Dataset
+
+<div class="grid grid-cols-4 gap-4 text-center stat my-6">
+  <div><b>8,578</b><span>events</span></div>
+  <div><b>19,913</b><span>deaths</span></div>
+  <div><b>1993–2025</b><span>33 years</span></div>
+  <div><b>11 / 49</b><span>fields used</span></div>
+</div>
+
+<div class="grid grid-cols-[1fr_1.3fr] gap-8">
+<div>
+
+**An event** is one use of armed force by an organised group, against another group or against civilians, that killed at least one person at a given place and date.
+
+</div>
+<div>
+
+| Field                   | Used for                       |
+| ----------------------- | ------------------------------ |
+| `year`                  | slider, charts over time       |
+| `type_of_violence`      | faction vs faction / civilians |
+| `best`                  | deaths (best estimate)         |
+| `side_a/b`, `dyad_name` | groups and conflicts           |
+| `adm_1`, `adm_2`        | state, municipality            |
+| `lat/lon`, `where_prec` | dots on the map                |
+
+<div class="soft mt-2">
+Source: UCDP GED Global v26.1, Brazil only (CSV), ucdp.uu.se · borders: geodata-br-states (MIT), simplified with a Python script
+</div>
+
+</div>
+</div>
+
+<!-- 0:45 -->
+
+---
+
+# Questions the visualisations answer
+
+|        | Question                                               | Answered in                |
+| ------ | ------------------------------------------------------ | -------------------------- |
+| **Q1** | Where and when were most people killed?                | View 1 · maps, year slider |
+| **Q2** | How did the violence spread from state to state?       | View 1 · heatmap           |
+| **Q3** | Which groups fought each other, and how deadly was it? | View 2 · network, rivals   |
+| **Q4** | Where did each conflict take place?                    | View 2 · event map         |
+| **Q5** | How do states and groups compare over time?            | Both · line charts         |
+
+<style>
+table { font-size: 1.05rem; }
+</style>
+
+<!-- 0:40 -->
+
+---
+
+# A human-centred process, in two iterations
+
+<div class="grid grid-cols-4 gap-4 mt-8">
+  <div class="card"><h3>1 · Design</h3>Data, users, questions; paper prototype</div>
+  <div class="card"><h3>2 · Test</h3>Paper prototype, with classmates (26/10)</div>
+  <div class="card"><h3>3 · Build</h3>d3.js prototype from the test results</div>
+  <div class="card"><h3>4 · Test</h3>Heuristic evaluation and user tests, then fixes</div>
+</div>
+
+<p class="mt-10">Result: a home page (project and data) and two linked views in tabs.</p>
+
+<!-- 0:40 -->
+
+---
+
+# View 1 · States: where and when <span class="op-50">(Q1)</span>
+
+<div class="grid grid-cols-[2fr_1fr] gap-6 items-start">
+<img src="/img/v1_maps.png" class="shot" />
+<div>
+
+- Choropleth: each state's share of Brazil
+- <span class="deaths">Deaths</span> and/or <span class="events">events</span>
+- One year, two years compared, or a period; **Play**
+- Type-of-event filter
+- Click a state: main conflicts, deaths per year
+
+</div>
+</div>
+
+<!-- 0:50 -->
+
+---
+
+# View 1 · How the violence spread <span class="op-50">(Q2, Q5)</span>
+
+<div class="grid grid-cols-[2.2fr_1fr] gap-6 items-start">
+<div class="flex flex-col gap-2">
+  <img src="/img/v1_heatmap.png" class="shot" />
+  <img src="/img/v1_compare.png" class="shot" />
+</div>
+<div>
+
+**Heatmap**: states by region × years, log colour scale
+
+Ceará explodes in 2017–2021, then the violence moves across the North-East and North
+
+**Lines**: selected states over time
+
+</div>
+</div>
+
+<!-- 0:40 -->
+
+---
+
+# View 2 · Who fought whom, and where <span class="op-50">(Q3, Q4)</span>
+
+<img src="/img/v2_network.png" class="shot mx-auto h-88" />
+
+<div class="soft mt-2 text-center">
+Graph builder: groups are added from the search · size and width = deaths · dashed = attacks on civilians · linked map: one dot per place, area = deaths
+</div>
+
+<!-- 0:50 -->
+
+---
+
+# View 2 · Rivals, trends and missing places <span class="op-50">(Q3, Q5)</span>
+
+<div class="grid grid-cols-[2.6fr_1fr] gap-6 items-start">
+<div class="flex flex-col gap-2">
+  <img src="/img/v2_rivals.png" class="shot" />
+  <img src="/img/v2_compare.png" class="shot" />
+</div>
+<div>
+
+**Rivals** of a group, by deaths
+
+**Compare** up to 8 groups
+
+<div class="card warn mt-6">
+<h3>No exact place</h3>
+<span class="text-base">7,529 deaths are in the graph but not on the map, and the map says so</span>
+</div>
+
+</div>
+</div>
+
+<!-- 0:40 -->
+
+---
+
+# Design choices
+
+<div class="grid grid-cols-3 gap-4 mt-6">
+  <div class="card"><h3>Overview first</h3>Maps, heatmap of every state</div>
+  <div class="card"><h3>Zoom and filter</h3>Years, type, state zoom, graph builder</div>
+  <div class="card"><h3>Details on demand</h3>Side panel, tooltips, rivals, hover</div>
+</div>
+
+<div class="mt-8">
+
+- One hue per metric: <span class="deaths">red = deaths</span>, <span class="events">blue = events</span>
+- Colour-blind-safe categories; colour never works alone (legends, labels, tooltips)
+- Linked views: a conflict in View 1 opens in View 2
+
+</div>
+
+<!-- 0:40 -->
+
+---
+
+# Heuristic evaluation
+
+<div class="soft -mt-2 mb-4">Forsell & Johansson (2010) heuristics · Nielsen severity 0–4 · 2 evaluators (the authors) · 5 problems, 4 of them on orientation and help</div>
+
+| Sev. | Heuristic | Problem | What we did |
+|---|---|---|---|
+| **3** | Orientation &amp; help | No description of the slider modes and Play | **Fixed**: a line under the slider explains each one |
+| **3** | Orientation &amp; help | No search to add groups to the comparison (View 2) | **Fixed**: the same search box as the graph |
+| **2** | Orientation &amp; help | Play over a period did not make sense | **Fixed**: it plays from the first year to the last |
+| **2** | Orientation &amp; help | No undo / redo | Kept: easy to undo by hand, and *Reset all* |
+| **1** | Spatial organization | "Who a group fought" leaves blank space | Kept |
+
+<style>
+table { font-size: 0.95rem; }
+</style>
+
+<!-- 0:20 -->
+
+---
+
+# User tests
+
+<div class="soft -mt-2 mb-3">3 participants (DETI students)· 7 tasks · ease from 1 to 5 · every participant did every task</div>
+
+<div class="grid grid-cols-[2.4fr_1fr] gap-6 items-start">
+<div>
+
+| | Task | Ease | Mean time |
+|---|---|---|---|
+| T1 | Which state had the most deaths in 2023? | 4.7 | 0:30 |
+| T2 | Ceará vs Rio Grande do Sul over the years: which was higher? | 4.7 | 0:36 |
+| T3 | 2016 vs 2017: which states rose the most? | 4.7 | 0:44 |
+| T4 | Who did the PCC fight the most? | 4.3 | 1:06 |
+| T5 | Graph of CV, PCC and GDE: which pair had the most deaths? | 4.3 | 0:53 |
+| T6 | Where did CV and PCC fight in the North-East? | 4.3 | 0:21 |
+| T7 | In which year did Bahia have the most deaths? | 4.0 | 0:49 |
+
+</div>
+<div>
+
+<div class="stat mb-4"><b>4.4 / 5</b><span>mean ease</span></div>
+
+- View 1 (T1–3, T7): ease 4.5, about 0:40
+- View 2 (T4–6): ease 4.3, about 0:47; T4 the slowest
+
+</div>
+</div>
+
+<style>
+table { font-size: 0.85rem; }
+td, th { padding: 0.2rem 0.5rem !important; }
+</style>
+
+<!-- 0:20 -->
+
+---
+
+# What testers told us, and what changed
+
+| What testers said | What changed |
+|---|---|
+| Deaths were blue, and the colour changed with the metric (T1) | **Red = deaths, blue = events**, in every chart |
+| Wanted to pick years from a list; "Single" was unclear (T1, T3) | **Year lists**; modes renamed *One year*, *Compare years*, *Period*, each explained |
+| Did not see the chart under the map (T2) | **"Scroll for more"** hint |
+| Long scroll to find who the PCC fought (T4) | **"Who a group fought"**, with a search box |
+| Did not know links could be hovered (T5) | **Legend**: hover a group or a link, click to remove |
+| Width should follow deaths; *Add all* made the graph confusing (T5) | **Size and width = deaths**; *Add all* removed |
+| Wanted to zoom the map (T6) | **+ / − zoom**, click a state to zoom in |
+| *Play* over a period was the most confusing | **Plays from the first year of the period to the last** |
+| Went to the map first, asked for states in alphabetical order (T7) | Kept: heatmap rows by region, first year or total |
+
+<div class="soft mt-3">Paper prototype (26/10): <span class="todo">users, tasks, main problems</span></div>
+
+<style>
+table { font-size: 0.8rem; }
+td, th { padding: 0.15rem 0.5rem !important; }
+</style>
+
+<!-- 0:20 -->
+
+---
+layout: section
+---
+
+# Demo video
+
+1 minute · <span class="todo">recorded by Name</span>
+
+<!--
+1:00. To play the video inside the slides, put it in public/demo.mp4 and replace this slide's content with:
+<video src="/demo.mp4" controls class="h-full mx-auto" />
+-->
+
+---
+
+# Credits, AI use and work split
+
+<div class="grid grid-cols-3 gap-6 mt-2 text-base">
+<div>
+
+### Non-original code and data
+
+- d3.js v7 (CDN)
+- UCDP GED v26.1
+- geodata-br-states (MIT)
+- Map approach (GeoJSON, `d3.geoPath`, `d3.rollup`) from the D3 lab lessons
+- Node drag: `d3.drag` + `d3.forceSimulation` pattern from the d3-force docs
+- Photos: Wikimedia Commons (Agência Brasil, CC BY; Fortaleza, public domain)
+
+</div>
+<div>
+
+### Use of AI
+
+- **Claude (Anthropic)**: help writing the code of Views 1 and 2 and the data preparation script
+- Also used to draft these slides and capture the screenshots
+- <span class="todo">Other uses?</span>
+- The group reviewed everything and is responsible for the content
+
+</div>
+<div>
+
+### Work split
+
+| Student                          | Work                          |
+| -------------------------------- | ----------------------------- |
+| <span class="todo">Name 1</span> | <span class="todo">50%</span> |
+| <span class="todo">Name 2</span> | <span class="todo">50%</span> |
+
+</div>
+</div>
+
+<!-- 0:30 -->
+
+---
+layout: image-left
+image: /photos/fortaleza-2012.jpg
+---
+
+# Try it yourself
+
+<p class="text-xl leading-normal !opacity-100">Half of all deaths came from one conflict, <b>CV vs GDE in Ceará</b>, mostly in 2017–2021. Since then the violence has spread across the North and North-East.</p>
+
+<div class="flex items-end gap-6 mt-6">
+  <img src="/qr.svg" class="w-36" />
+  <p class="text-xl font-bold">Questions?</p>
+</div>
+
+<div class="soft mt-3 whitespace-nowrap">
+  <a href="https://thiagoavicente.github.io/VI-conflicts/">thiagoavicente.github.io/VI-conflicts</a><br>
+  <a href="https://github.com/ThiagoAVicente/VI-conflicts">github.com/ThiagoAVicente/VI-conflicts</a>
+</div>
+
+<div class="abs-bl m-3 max-w-[45%] text-xs text-white bg-black/60 px-2 py-1 rounded">
+Favela da Baixada, Fortaleza (Ceará), 2012 · PauloHenrique, public domain
+</div>
+
+<!-- 0:10 -->

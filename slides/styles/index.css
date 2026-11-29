@@ -1,0 +1,45 @@
+/* Placeholders the group still has to fill in */
+.todo {
+  background: #ffe58a;
+  color: #1a1a1a;
+  padding: 0 0.25em;
+  border-radius: 2px;
+}
+
+/* Screenshots of the site */
+.shot {
+  border: 1px solid #ddd;
+  border-radius: 4px;
+}
+
+/* The two metric hues of the site */
+.deaths { color: #c0392b; font-weight: 600; }
+.events { color: #2563b0; font-weight: 600; }
+
+/* Small grey text for sources and captions */
+.soft { color: #6b6b6b; font-size: 0.8rem; line-height: 1.35; }
+
+/* Bordered card */
+.card {
+  border-left: 3px solid #555;
+  background: #f3f3f3;
+  border-radius: 4px;
+  padding: 0.6rem 0.9rem;
+}
+.card h3 { font-size: 1.05rem; font-weight: 700; margin-bottom: 0.3rem; }
+.card.warn { border-color: #c0392b; background: #fbeceb; }
+
+/* Big numbers */
+.stat b { display: block; font-size: 2rem; line-height: 1.1; }
+.stat span { color: #6b6b6b; }
+
+/* Compact tables */
+.slidev-layout table { font-size: 0.85rem; }
+.slidev-layout td, .slidev-layout th { padding: 0.3rem 0.6rem; }
+
+/* Larger body text: the slides are read from the back of a classroom */
+.slidev-layout { font-size: 1.2rem; }
+.slidev-layout .soft { font-size: 0.85rem; }
+.slidev-layout table { font-size: 1rem; }
+.card { font-size: 1.1rem; }
+.card h3 { font-size: 1.15rem; }

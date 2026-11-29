@@ -1,0 +1,18 @@
+{
+  "name": "vi-conflicts-slides",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "slidev --open false",
+    "build": "slidev build",
+    "export": "slidev export --executable-path /usr/bin/chromium --output conflicts-in-brazil.pdf"
+  },
+  "dependencies": {
+    "@slidev/cli": "^53.2.1",
+    "@slidev/theme-default": "^0.25.0",
+    "vue": "^3.5.0"
+  },
+  "devDependencies": {
+    "playwright-chromium": "^1.65.1"
+  }
+}
