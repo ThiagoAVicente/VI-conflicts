@@ -3,7 +3,7 @@
 // Pipeline: load data -> preprocess -> draw -> interaction.
 // Libraries: d3 v7 (global object d3), loaded in index.html.
 
-import { enableTrackClick } from "./slider.js";
+import { enableTrackClick, fillYearSelects, showYearSelects, onYearSelect } from "./slider.js";
 import { createStateCompare, STATE_COLORS, MAX_STATES } from "./statecompare.js";
 import { createHeatmap } from "./heatmap.js";
 
@@ -839,7 +839,7 @@ function setYears(first, last) {
 
 function showYears() {
     placeHandles(getStartYear(), getEndYear());
-    root.select(".yearLabel").text(getYearLabel());
+    showYearSelects(root, getStartYear(), getEndYear(), mode === "single" ? null : isCompare() ? "vs" : "to");
     // with every year in the range there is nothing to play through
     root.select(".playButton").property("disabled", mode === "range" && getStartYear() === minYear && getEndYear() === maxYear);
     updateAll();
@@ -947,6 +947,12 @@ function setupControls() {
     root.select(".minYear").text(minYear);
     root.select(".maxYear").text(maxYear);
     enableTrackClick(root.select(".yearRange").node(), minYear, maxYear);
+
+    fillYearSelects(root, minYear, maxYear);
+    onYearSelect(root, (first, last) => {
+        stopPlay();
+        setYears(first, last);
+    });
 
     root.select(".playButton").on("click", togglePlay);
 

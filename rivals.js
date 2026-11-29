@@ -1,7 +1,9 @@
 // View 2: who a group fought. Pick a group and the groups it fought are listed, with the most deaths
-// first, with a bar for the deaths of the conflicts between them in the years of the slider.
+// (or events) first, with a bar for the conflicts between them in the years of the slider.
 // A click on a rival adds both groups to the graph.
 // Libraries: d3 v7 (global object d3), loaded in index.html.
+
+import { createGroupSearch } from "./groupsearch.js";
 
 let BAR_COLOR = "#c4372b",
     BAR_IN_GRAPH = "#6e120c";
@@ -15,47 +17,51 @@ let BAR_COLOR = "#c4372b",
 //   shortName(name), formatNumber
 export function createRivals(root, source) {
     let section = root.select(".rivalsArea"),
-        select = section.select(".rivalGroup"),
         list = section.select(".rivalList"),
         note = section.select(".rivalNote"),
-        group = "",
-        listedGroups = "";
+        more = section.select(".rivalMore"),
+        sortBy = "deaths",
+        group = "";
 
-    // a group chosen in the box: its rivals are listed (the list is already on screen, the page does not move)
-    select.on("change", function() {
-        group = this.value;
-        update();
+    // the same search box as above the graph: the group chosen there has its rivals listed
+    // (the list is already on screen, the page does not move)
+    let search = createGroupSearch(section.select(".groupSearch"), {
+        getGroups: () => Array.from(getCounts(), ([ name, count ]) => ({ name, events: count })),
+        onChoose: name => {
+            group = name;
+            update();
+            list.node().scrollTop = 0;
+        },
+        keepChoice: true,
+        shortName: source.shortName,
+        formatNumber: source.formatNumber
     });
 
-    // the options: the groups with events, the ones with most events first (only drawn again when they change)
-    function drawOptions() {
+    // the order of the list: most deaths or most events first (the bars follow)
+    section.selectAll("input[name='rivalSort']").on("change", function() {
+        sortBy = this.value;
+        update();
+        list.node().scrollTop = 0;
+    });
+
+    list.on("scroll", updateMore);
+
+    // the groups with events of the checked types, with their number of events
+    function getCounts() {
         let counts = new Map();
 
         source.getTypeEvents().forEach(d => {
             [ d.sideA, d.sideB ].forEach(name => counts.set(name, (counts.get(name) || 0) + 1));
         });
-
-        let names = Array.from(counts.keys()).sort((a, b) => d3.descending(counts.get(a), counts.get(b)) || d3.ascending(a, b)),
-            key = names.join("|");
-
-        if ( key !== listedGroups ) {
-            listedGroups = key;
-            select.selectAll("option")
-                .data([ "" ].concat(names))
-                .join("option")
-                    .attr("value", d => d)
-                    .text(d => d === "" ? "Choose a group" : source.shortName(d) + " (" + source.formatNumber(counts.get(d)) + " events)");
-        }
-
-        // a group that has no events with these filters cannot stay chosen
-        if ( !names.includes(group) ) {
-            group = "";
-        }
-        select.property("value", group);
+        return counts;
     }
 
     function update() {
-        drawOptions();
+        // a group that has no events with these filters cannot stay chosen
+        if ( group !== "" && !getCounts().has(group) ) {
+            group = "";
+            search.show(null);
+        }
 
         let rows = [];
 
@@ -65,17 +71,21 @@ export function createRivals(root, source) {
                 events => ({ deaths: d3.sum(events, d => d.deaths), events: events.length }),
                 d => d.sideA === group ? d.sideB : d.sideA);
 
+            let other = sortBy === "deaths" ? "events" : "deaths";
+
             rows = byRival.map(([ name, value ]) => ({ name, deaths: value.deaths, events: value.events }))
-                .sort((a, b) => d3.descending(a.deaths, b.deaths) || d3.descending(a.events, b.events) || d3.ascending(a.name, b.name));
+                .sort((a, b) => d3.descending(a[sortBy], b[sortBy]) || d3.descending(a[other], b[other]) || d3.ascending(a.name, b.name));
         }
 
-        let max = d3.max(rows, d => d.deaths) || 1,
+        let max = d3.max(rows, d => d[sortBy]) || 1,
             inGraph = new Set(source.getGraphGroups());
 
+        // the answer to "who did it fight most" is in the note, so it is seen without the list
         note.text(group === "" ? ""
             : rows.length === 0 ? source.shortName(group) + " has no conflicts in these years."
             : source.shortName(group) + " fought " + rows.length + (rows.length === 1 ? " group" : " groups")
-                + " in these years. Click one to add both to the graph.");
+                + " in these years; most " + sortBy + " with " + source.shortName(rows[0].name)
+                + " (" + source.formatNumber(rows[0][sortBy]) + "). Click a row to add both to the graph.");
 
         let items = list.selectAll("button.rival")
             .data(rows, d => d.name)
@@ -95,11 +105,22 @@ export function createRivals(root, source) {
         items.classed("inGraph", d => inGraph.has(d.name));
         items.select(".rivalName").text(d => source.shortName(d.name));
         items.select(".rivalBar i")
-            .style("width", d => Math.max(2, d.deaths / max * 100) + "%")
+            .style("width", d => Math.max(2, d[sortBy] / max * 100) + "%")
             .style("background", d => inGraph.has(d.name) ? BAR_IN_GRAPH : BAR_COLOR);
         items.select(".rivalValue").text(d => source.formatNumber(d.deaths) + " deaths · " + source.formatNumber(d.events) + " events");
         items.attr("aria-label", d => source.shortName(group) + " vs " + source.shortName(d.name) + ": "
             + source.formatNumber(d.deaths) + " deaths, " + source.formatNumber(d.events) + " events. Add both to the graph");
+
+        updateMore();
+    }
+
+    // "12 more ↓" at the bottom of the box while some rows are below it
+    function updateMore() {
+        let box = list.node().getBoundingClientRect(),
+            below = list.selectAll("button.rival").nodes()
+                .filter(row => row.getBoundingClientRect().bottom > box.bottom + 1).length;
+
+        more.property("hidden", below === 0).text(below + " more ↓");
     }
 
     return { update };

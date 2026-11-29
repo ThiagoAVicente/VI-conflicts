@@ -34,3 +34,46 @@ export function enableTrackClick(range, minYear, maxYear) {
         d3.select(nearest).dispatch("input", { bubbles: true });
     });
 }
+
+// The year dropdowns next to the slider (both views): one for the year, and a second one, after
+// "to" or "vs", when two years are chosen. They show the same years as the handles.
+export function fillYearSelects(controls, minYear, maxYear) {
+    controls.selectAll(".yearLabel select")
+        .selectAll("option")
+        .data(d3.range(minYear, maxYear + 1))
+        .join("option")
+            .attr("value", d => d)
+            .text(d => d);
+}
+
+// separator: "to" (a period), "vs" (two compared years) or null (one year: the second one is hidden)
+export function showYearSelects(controls, first, last, separator) {
+    controls.select(".yearFrom")
+        .property("value", first)
+        .attr("aria-label", separator ? "First year" : "Year");
+    controls.select(".yearTo")
+        .property("value", last)
+        .style("display", separator ? null : "none");
+    controls.select(".yearSep")
+        .text(separator || "")
+        .style("display", separator ? null : "none");
+}
+
+// a change in a dropdown gives the two years to show, the first never after the last: the
+// dropdown that was not changed moves along when needed
+export function onYearSelect(controls, callback) {
+    let from = controls.select(".yearFrom").node(),
+        to = controls.select(".yearTo").node();
+
+    controls.selectAll(".yearLabel select").on("change", function() {
+        let first = +from.value,
+            last = +to.value;
+
+        if ( this === to ) {
+            first = Math.min(first, last);
+        } else {
+            last = Math.max(first, last);
+        }
+        callback(first, last);
+    });
+}

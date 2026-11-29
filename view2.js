@@ -11,9 +11,10 @@ let NET_WIDTH = 800,
     TRANSITION_TIME = 500;
 
 // people who asked their system for less motion get the changes instantly
-import { enableTrackClick } from "./slider.js";
+import { enableTrackClick, fillYearSelects, showYearSelects, onYearSelect } from "./slider.js";
 import { createCompare } from "./compare.js";
 import { createRivals } from "./rivals.js";
+import { createGroupSearch } from "./groupsearch.js";
 
 // every view looks for its elements inside its own part of the page
 let root = d3.select("#view2");
@@ -195,15 +196,16 @@ function buildGraph() {
     let nodeRadius = d3.scaleSqrt()
         .domain([ 0, d3.max(nodes, d => d.deaths) || 1 ])
         .range([ 6, 30 ]);
-    let linkWidth = d3.scaleLog()
-        .domain([ 1, (d3.max(links, d => d.deaths) || 1) + 1 ])
-        .range([ 1.4, 8.4 ]);
+    // square root: a conflict with four times the deaths is twice as thick (a log scale made them look alike)
+    let linkWidth = d3.scaleSqrt()
+        .domain([ 0, d3.max(links, d => d.deaths) || 1 ])
+        .range([ 1, 14 ]);
 
     nodes.forEach(d => {
         d.r = nodeRadius(d.deaths);
         d.labelWidth = shortName(d.id).length * 6.2;
     });
-    links.forEach(d => d.width = linkWidth(d.deaths + 1));
+    links.forEach(d => d.width = linkWidth(d.deaths));
 
     return { nodes, links };
 }
@@ -324,7 +326,7 @@ function drawNetwork() {
         .attr("x", NET_WIDTH / 2)
         .attr("y", NET_HEIGHT / 2)
         .attr("text-anchor", "middle")
-        .text("Search for a group, or use Add all, to build the graph");
+        .text("Search for a group to build the graph");
 
     linkLayer = svg.append("g");
     hitLayer = svg.append("g");
@@ -621,19 +623,79 @@ function drawPlaceMap() {
             .attr("y", d => labelPosition(d)[1] + 3)
             .text(d => d.id);
 
-    // only used from the code (no mouse wheel or drag), to animate the zoom
+    // the map is zoomed by hand too: Ctrl/⌘ + wheel (a plain wheel still scrolls the page), dragging
+    // with the mouse, two fingers on a phone (one finger scrolls the page) and the + / − buttons
     mapZoom = d3.zoom()
+        .scaleExtent([ 1, MAX_ZOOM * 2 ])
+        .translateExtent([ [ 0, 0 ], [ MAP_WIDTH, MAP_HEIGHT ] ])
+        .filter(e => e.type === "wheel" ? e.ctrlKey || e.metaKey
+            : e.type.startsWith("touch") ? e.touches.length > 1
+            : !e.button && e.type !== "dblclick")
+        // d3 makes the wheel 10 times faster with Ctrl (it takes it for a touchpad pinch), so one
+        // notch of a mouse wheel jumped 4x; here a notch is about 1.5x
+        .wheelDelta(e => -e.deltaY * (e.deltaMode === 1 ? 0.1 : e.deltaMode ? 1 : 0.006))
         .on("zoom", e => {
             mapTransform = e.transform;
             stateLayer.attr("transform", mapTransform);
+            // the state codes grow with the zoom like the dots (10px on the whole country, at most 22px)
+            let labelSize = Math.min(22, 10 * getDotScale());
+
             labelLayer.selectAll("text")
+                .style("font-size", labelSize + "px")
                 .attr("x", d => labelPosition(d)[0])
-                .attr("y", d => labelPosition(d)[1] + 3);
+                .attr("y", d => labelPosition(d)[1] + labelSize * 0.3);
             dotLayer.selectAll("circle")
                 .attr("cx", d => placePosition(d)[0])
                 .attr("cy", d => placePosition(d)[1])
                 .style("transform", "scale(" + getDotScale() + ")");
+            updateBackButton();
         });
+
+    svg.call(mapZoom)
+        // one finger scrolls the page, two zoom the map
+        .style("touch-action", "pan-x pan-y")
+        .on("wheel.hint", e => {
+            if ( !e.ctrlKey && !e.metaKey ) {
+                showWheelHint();
+            }
+        });
+
+    // quick clicks add up: each one goes on from the scale the previous click was going to, not
+    // from where its animation was when it was cut off
+    let zoomGoal = null,
+        zoomRun = 0;
+
+    let zoomBy = factor => {
+        let run = ++zoomRun,
+            [ min, max ] = mapZoom.scaleExtent();
+
+        zoomGoal = Math.max(min, Math.min(max, (zoomGoal ?? mapTransform.k) * factor));
+        svg.transition("zoom").duration(REDUCED_MOTION ? 0 : 300)
+            .call(mapZoom.scaleTo, zoomGoal)
+            .on("end interrupt", () => {
+                if ( run === zoomRun ) {
+                    zoomGoal = null;
+                }
+            });
+    };
+
+    d3.select("#mapZoomIn").on("click", () => zoomBy(1.6));
+    d3.select("#mapZoomOut").on("click", () => zoomBy(1 / 1.6));
+}
+
+// a plain wheel over the map scrolls the page; a short note says how to zoom instead
+let wheelHintTimer = null;
+
+function showWheelHint() {
+    let hint = d3.select("#placeMap .mapWheelHint").classed("shown", true);
+
+    clearTimeout(wheelHintTimer);
+    wheelHintTimer = setTimeout(() => hint.classed("shown", false), 1500);
+}
+
+// "Back to Brazil" while a state is selected or the map is zoomed by hand
+function updateBackButton() {
+    d3.select("#zoomOut").style("display", selectedState === null && mapTransform.k <= 1.01 ? "none" : null);
 }
 
 // how much bigger the dots are when the map is zoomed in: they grow with the square root of the zoom,
@@ -662,10 +724,16 @@ function getStateTransform() {
     let [ [ x0, y0 ], [ x1, y1 ] ] = d3.geoPath().projection(projection).bounds(feature);
     let scale = Math.min(MAX_ZOOM, ZOOM_PADDING / Math.max((x1 - x0) / MAP_WIDTH, (y1 - y0) / MAP_HEIGHT));
 
-    return d3.zoomIdentity
+    let transform = d3.zoomIdentity
         .translate(MAP_WIDTH / 2, MAP_HEIGHT / 2)
         .scale(scale)
         .translate(-(x0 + x1) / 2, -(y0 + y1) / 2);
+
+    // kept inside the map, like the zoom by hand, so the first drag after it does not jump
+    // (a state on the coast is then a bit off the centre)
+    let extent = [ [ 0, 0 ], [ MAP_WIDTH, MAP_HEIGHT ] ];
+
+    return mapZoom.constrain()(transform, extent, mapZoom.translateExtent());
 }
 
 function zoomMap() {
@@ -679,9 +747,7 @@ function zoomMap() {
         .duration(REDUCED_MOTION ? 0 : 750)
         .call(mapZoom.transform, getStateTransform());
 
-    d3.select("#zoomOut")
-        .style("display", selectedState === null ? "none" : null)
-        .text("Back to Brazil");
+    updateBackButton();
 }
 
 function updatePlaceMap() {
@@ -778,32 +844,32 @@ function updatePlaceLegend(places) {
     // no sample dots: the size has no classes, the area is the deaths. The biggest dot on the map is named instead
     let biggest = d3.greatest(places, d => d.deaths);
 
-    legend.append("span").append("text").text("dot area = deaths" + (selectedState !== null ? " (dots grow with the zoom)" : "") + (biggest
-        ? " (biggest here: " + biggest.place + ", " + formatNumber(biggest.deaths) + ")"
+    legend.append("span").append("text").text("dot area = deaths" + (biggest
+        ? " · biggest: " + biggest.place + " (" + formatNumber(biggest.deaths) + ")"
         : ""));
 }
 
 function updateCaption(list, places) {
     let stateName = selectedState === null ? null : getStateName(selectedState);
     let where = stateName === null ? "" : " in " + stateName;
-    let title = "Add groups to the graph with the search box (or Add all) to see where they fought. Click a state on the map to zoom into it.";
+    let title = "Add groups to the graph to see where they fought. Click a state to zoom in.";
     let numbers = "";
 
     if ( graphGroups.length > 0 ) {
         // the groups that really fought here (in these years and types), not only the ones in the graph
         let active = new Set(list.flatMap(d => [ d.sideA, d.sideB ])).size;
 
-        title = graphGroups.length === 1 ? "Add another group to see the conflicts between them"
+        title = graphGroups.length === 1 ? "Add another group to see their conflicts"
             : "Conflicts between " + (graphGroups.length <= 4 ? graphGroups.map(shortName).join(", ")
                 : formatNumber(active) + " groups" + where
                     + (active < graphGroups.length ? " (" + formatNumber(graphGroups.length) + " in the graph)" : ""));
     } else if ( stateName !== null ) {
-        title = "Add groups to the graph to see where they fought in " + stateName;
+        title = "Add groups to see where they fought in " + stateName;
     }
 
     if ( graphGroups.length > 0 ) {
         if ( list.length === 0 ) {
-            numbers = "No events with an exact place on the map in " + formatYears([ startYear, endYear ]) + " for these types.";
+            numbers = "No events with an exact place in " + formatYears([ startYear, endYear ]) + ".";
         } else {
             numbers = formatNumber(d3.sum(list, d => d.deaths)) + " deaths · "
                 + formatNumber(list.length) + " events · "
@@ -823,23 +889,20 @@ function updateCaption(list, places) {
         precisionText = "";
 
     if ( hiddenDeaths > 0 ) {
-        precisionText = "The map shows only the events with an exact place: " + formatNumber(shownDeaths) + " of the "
-            + formatNumber(shownDeaths + hiddenDeaths) + " deaths of these conflicts. The other " + formatNumber(hiddenDeaths)
-            + " deaths (" + formatNumber(hidden.length) + (hidden.length === 1 ? " event" : " events")
-            + ") are only known by state, so they are in the graph but not on the map.";
+        precisionText = formatNumber(hiddenDeaths) + " of " + formatNumber(shownDeaths + hiddenDeaths)
+            + " deaths have no exact place: they are in the graph, not on the map.";
     }
     d3.select("#captionPrecision").text(precisionText).property("hidden", precisionText === "");
 
     d3.select("#captionTitle").text(title).classed("hint", graphGroups.length === 0);
     d3.select("#captionNumbers").text(numbers);
 
-    // the records left out, counted for the zoomed state only
+    // the records left out, counted for the zoomed state only; with groups in the graph the line
+    // above already says it for their conflicts
     let left = events.filter(d => !d.precise && (selectedState === null || d.stateCode === selectedState));
 
-    d3.select("#captionNote").text(left.length === 0
-        ? "All the records" + where + " have an exact place."
-        : "Records with only a state-level location (" + formatNumber(left.length) + " records, "
-            + formatNumber(d3.sum(left, d => d.deaths)) + " deaths" + where + ") are in the graph but not on the map.");
+    d3.select("#captionNote").text(precisionText !== "" || left.length === 0 ? ""
+        : formatNumber(d3.sum(left, d => d.deaths)) + " deaths" + where + " have no exact place and are not on the map.");
 
     d3.select("#mapTitle").text(stateName === null ? "Brazil" : stateName);
     d3.select("#networkTitle").text(stateName === null
@@ -907,52 +970,39 @@ export function showConflict(conflict, first, last, types) {
 
 // the graph changed: the chart under the slider compares its groups (the first few, or the ones
 // with most deaths when "top" is true); the slider stays where the user put it
-function graphChanged(top) {
+function graphChanged() {
     // the group or link under the pointer may be gone now (and no mouseout comes from a removed
     // node), so nothing stays highlighted
     highlightGroup(null);
 
-    compare.setGroups(top ? compare.topGroups() : graphGroups, true);
+    compare.setGroups(graphGroups, true);
     updateAll();
 }
 
 function addGroup(name) {
     if ( !graphGroups.includes(name) ) {
         graphGroups = [ ...graphGroups, name ];
-        graphChanged(false);
+        graphChanged();
     }
 }
 
 // a rival of the list was clicked: both groups go to the graph
 function addGroups(first, second) {
     graphGroups = [ ...graphGroups, ...[ first, second ].filter((name, i, list) => !graphGroups.includes(name) && list.indexOf(name) === i) ];
-    graphChanged(false);
+    graphChanged();
 }
 
 // clicking a node takes it out of the graph
 function removeGroup(name) {
     graphGroups = graphGroups.filter(d => d !== name);
     hideTooltip();
-    graphChanged(false);
-}
-
-// every group with events of the checked types (in the zoomed state), in any year
-function addAllGroups() {
-    let names = new Set();
-
-    getTypeEvents().forEach(d => {
-        names.add(d.sideA);
-        names.add(d.sideB);
-    });
-
-    graphGroups = Array.from(names);
-    graphChanged(true);
+    graphChanged();
 }
 
 function clearGraph() {
     graphGroups = [];
     hideTooltip();
-    graphChanged(false);
+    graphChanged();
 }
 
 // the groups were picked in the chart: the graph gets them too (the groups the chart does not
@@ -1003,7 +1053,7 @@ function setYears(first, last) {
     updateAll();
 }
 
-// the mode buttons (Single or Range) follow the state, which also changes by itself when something is selected
+// the mode buttons (One year or Period) follow the state, which also changes by itself when something is selected
 function updateModeSwitch() {
     root.selectAll(".controls .modeSwitch input").property("checked", function() {
         return (this.value === "single") === singleYear;
@@ -1033,7 +1083,7 @@ function updateSliders() {
     // when the handles meet at the end, the first one goes on top so it can still be dragged back
     d3.select("#startSlider").style("z-index", startYear === maxYear ? 2 : null);
 
-    root.select(".yearLabel").text(formatYears([ startYear, endYear ]));
+    showYearSelects(root, startYear, endYear, singleYear ? null : "to");
     root.select(".yearRange").classed("oneHandle", singleYear);
 
     // with every year in the range there is nothing to play through
@@ -1136,6 +1186,12 @@ function setupControls() {
     root.select(".maxYear").text(maxYear);
     enableTrackClick(root.select(".yearRange").node(), minYear, maxYear);
 
+    fillYearSelects(root, minYear, maxYear);
+    onYearSelect(root, (first, last) => {
+        stopPlay();
+        setYears(first, last);
+    });
+
     root.selectAll(".controls .modeSwitch input").on("change", function() {
         stopPlay();
         singleYear = this.value === "single";
@@ -1151,7 +1207,6 @@ function setupControls() {
 
     root.select(".playButton").on("click", togglePlay);
     d3.select("#zoomOut").on("click", () => selectState(null));
-    d3.select("#selectAll").on("click", addAllGroups);
     d3.select("#clearGraph").on("click", clearGraph);
     root.selectAll(".typeFilter input").on("change", updateAll);
 }
@@ -1161,86 +1216,20 @@ function setupControls() {
 // the box above the network: the groups that are not in the graph yet, the ones with more events
 // first (all of them when the box is empty); a click or Enter adds the group to the graph
 function setupSearch() {
-    let input = d3.select("#groupSearch"),
-        list = d3.select("#searchResults"),
-        active = -1,
-        matches = [];
-
     let eventsByGroup = new Map();
 
     events.forEach(d => {
         [ d.sideA, d.sideB ].forEach(name => eventsByGroup.set(name, (eventsByGroup.get(name) || 0) + 1));
     });
 
-    // lower case and without accents, so "ceara" finds "Ceará"
-    let simple = text => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-
-    let groups = Array.from(eventsByGroup, d => ({ name: d[0], events: d[1], text: simple(d[0] + " " + shortName(d[0])) }))
-        .sort((a, b) => d3.descending(a.events, b.events) || d3.ascending(a.name, b.name));
-
-    function close() {
-        list.property("hidden", true);
-        input.attr("aria-expanded", "false");
-        active = -1;
-    }
-
-    // the box stays open, to add the next group
-    function choose(name) {
-        input.property("value", "");
-        addGroup(name);
-        showMatches();
-    }
-
-    function showMatches() {
-        let query = simple(input.property("value").trim());
-
-        matches = groups.filter(d => !graphGroups.includes(d.name) && d.text.includes(query)).slice(0, 8);
-        active = matches.length > 0 ? 0 : -1;
-        draw();
-    }
-
-    function draw() {
-        list.selectAll("li")
-            .data(matches, d => d.name)
-            .join("li")
-                .attr("role", "option")
-                .classed("active", (d, i) => i === active)
-                .text(d => shortName(d.name) + (shortName(d.name) !== d.name ? " (" + d.name + ")" : "") + " · " + formatNumber(d.events) + " events")
-                .on("mousedown", (e, d) => {
-                    // before the input loses the focus
-                    e.preventDefault();
-                    choose(d.name);
-                });
-
-        let empty = input.property("value").trim() !== "" && matches.length === 0;
-
-        list.selectAll("li.none")
-            .data(empty ? [ 1 ] : [])
-            .join("li")
-                .attr("class", "none")
-                .text("No group with that name");
-
-        list.property("hidden", matches.length === 0 && !empty);
-        input.attr("aria-expanded", String(matches.length > 0));
-    }
-
-    input.on("input", showMatches)
-        .on("focus", showMatches)
-        .on("blur", close)
-        .on("keydown", e => {
-            if ( e.key === "ArrowDown" || e.key === "ArrowUp" ) {
-                e.preventDefault();
-                if ( matches.length > 0 ) {
-                    active = (active + (e.key === "ArrowDown" ? 1 : -1) + matches.length) % matches.length;
-                    draw();
-                }
-            } else if ( e.key === "Enter" && active >= 0 ) {
-                choose(matches[active].name);
-            } else if ( e.key === "Escape" ) {
-                input.property("value", "");
-                close();
-            }
-        });
+    createGroupSearch(root.select("#netArea .groupSearch"), {
+        getGroups: () => Array.from(eventsByGroup, ([ name, count ]) => ({ name, events: count }))
+            .filter(d => !graphGroups.includes(d.name)),
+        onChoose: addGroup,
+        keepChoice: false,
+        shortName,
+        formatNumber
+    });
 }
 
 function setupVis() {

@@ -3,6 +3,8 @@
 // the view (types of event, zoomed state) and marks the years chosen on the slider.
 // Libraries: d3 v7 (global object d3), loaded in index.html.
 
+import { simplify, byName } from "./text.js";
+
 // The eight categorical colours of the palette (checked for colour-blind readers), always in this
 // order: a group keeps its colour while it is picked, and takes the first free one when it is added.
 // The legend, the end labels and the tooltip say who is who, so the colour never works alone.
@@ -41,9 +43,10 @@ export function createCompare(root, source) {
         [ d.sideA, d.sideB ].forEach(name => deathsOfGroup.set(name, (deathsOfGroup.get(name) || 0) + d.deaths));
     });
 
+    // in alphabetical order, so a group is easy to find in the list
     let groups = Array.from(deathsOfGroup.keys())
         .filter(name => name !== "Civilians")
-        .sort((a, b) => d3.descending(deathsOfGroup.get(a), deathsOfGroup.get(b)));
+        .sort((a, b) => byName(source.shortName(a), source.shortName(b)));
 
     // what the chart was drawn with: when only the years of the slider change, only their mark is redrawn
     let chart = null,
@@ -103,9 +106,27 @@ export function createCompare(root, source) {
             item.select(".swatch").style("background", on ? SERIES_COLORS[chosen.get(name)] : null);
             item.select(".pickerCount").text(formatFull(totals.get(name) || 0));
         });
+        // a group taken out while searching goes away if the search does not find it
+        filterList();
+    }
+
+    function filterList() {
+        let query = simplify(panel.select(".pickerSearch").property("value").trim()),
+            found = 0;
+
+        panel.selectAll(".pickerItem").style("display", name => {
+            let shown = chosen.has(name) || simplify(name + " " + source.shortName(name)).includes(query);
+
+            found += shown ? 1 : 0;
+            return shown ? null : "none";
+        });
+        panel.select(".pickerEmpty").property("hidden", found > 0);
     }
 
     function setupControls() {
+        // the search box hides the groups whose name does not have the text (the picked ones stay)
+        panel.select(".pickerSearch").on("input", filterList);
+
         panel.select(".clearGroups").on("click", () => {
             chosen.clear();
             update();
@@ -246,7 +267,7 @@ export function createCompare(root, source) {
             + ((!range.single && range.first === source.getPeriod()[0] && range.last === source.getPeriod()[1]) ? ""
                 : range.single ? "The vertical line is the year of the slider. " : "The grey band is the years of the slider. ")
             + "An event counts for both of its sides; the dashed line counts it once."
-            + (chosen.size >= MAX_GROUPS ? " At most " + MAX_GROUPS + " groups are compared (with Select all, the ones with most deaths)." : "")
+            + (chosen.size >= MAX_GROUPS ? " At most " + MAX_GROUPS + " groups are compared (the first ones added to the graph)." : "")
             + (scope === "" ? "" : " Only the events in " + scope + "."));
     }
 
@@ -545,22 +566,10 @@ export function createCompare(root, source) {
         }
     }
 
-    // the groups with most deaths in the events of the view (the ones the chart shows when everything is selected)
-    function topGroups() {
-        let deaths = new Map();
-
-        source.getEvents().forEach(d => {
-            [ d.sideA, d.sideB ].forEach(name => deaths.set(name, (deaths.get(name) || 0) + d.deaths));
-        });
-        return groups.filter(name => deaths.has(name))
-            .sort((a, b) => d3.descending(deaths.get(a), deaths.get(b)))
-            .slice(0, MAX_GROUPS);
-    }
-
     // the colour of a picked group (the network uses the same), null when it is not in the chart
     function getColor(name) {
         return chosen.has(name) ? SERIES_COLORS[chosen.get(name)] : null;
     }
 
-    return { update, setGroups, topGroups, getColor, highlight, canPick: name => groups.includes(name) };
+    return { update, setGroups, getColor, highlight, canPick: name => groups.includes(name) };
 }
