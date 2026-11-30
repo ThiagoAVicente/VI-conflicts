@@ -230,9 +230,9 @@ Ceará explodes in 2017–2021, then the violence moves across the North-East an
 
 # Paper prototype test
 
-<div class="soft -mt-2 mb-6">26/10 · 5 classmates · low-fidelity prototype with three views</div>
+<div class="soft -mt-2 mb-4">26/10 · 5 classmates · low-fidelity prototype with three views</div>
 
-<div class="grid grid-cols-[1fr_1.6fr] gap-10 items-start">
+<div class="grid grid-cols-[1fr_1.15fr] gap-8 items-start text-base">
 <div>
 
 ### Tasks
@@ -241,15 +241,15 @@ Ceará explodes in 2017–2021, then the violence moves across the North-East an
 2. *Os Manos* vs *Anti-Bala*, 2015–2025
 3. News coverage of the conflicts (View 3)
 
-</div>
-<div>
-
 ### What changed
 
 - View 3 (news) **dropped**
-- New **"Who a group fought"**: how much each group fought the others
-- **Bigger titles, filters and legends** on every chart
+- **More details** and **enhanced interactions** on the other views
 
+</div>
+<div>
+  <img src="/img/proto_view3.jpg" class="shot" />
+  <div class="soft mt-1 text-center">View 3 on paper: who reported the events of each state (dropped)</div>
 </div>
 </div>
 
@@ -294,29 +294,6 @@ td, th { padding: 0.2rem 0.5rem !important; }
 
 ---
 
-# What testers told us, and what changed
-
-| What testers said | What changed |
-|---|---|
-| Deaths were blue, and the colour changed with the metric (T1) | **Red = deaths, blue = events**, in every chart |
-| Wanted to pick years from a list; "Single" was unclear (T1, T3) | **Year lists**; modes renamed *One year*, *Compare years*, *Period*, each explained |
-| Did not see the chart under the map (T2) | **"Scroll for more"** hint |
-| Long scroll to find who the PCC fought (T4) | **"Who a group fought"**, with a search box |
-| Did not know links could be hovered (T5) | **Legend**: hover a group or a link, click to remove |
-| Width should follow deaths; *Add all* made the graph confusing (T5) | **Size and width = deaths**; *Add all* removed |
-| Wanted to zoom the map (T6) | **+ / − zoom**, click a state to zoom in |
-| *Play* over a period was the most confusing | **Plays from the first year of the period to the last** |
-| Went to the map first, asked for states in alphabetical order (T7) | Kept: heatmap rows by region, first year or total |
-
-<style>
-table { font-size: 0.8rem; }
-td, th { padding: 0.15rem 0.5rem !important; }
-</style>
-
-<!-- 0:15 -->
-
----
-
 # Heuristic evaluation
 
 <div class="soft -mt-2 mb-4">Forsell & Johansson (2010) heuristics · Nielsen severity 0–4 · 2 evaluators (the authors) · 5 problems, 4 of them on orientation and help</div>
@@ -332,6 +309,83 @@ td, th { padding: 0.15rem 0.5rem !important; }
 <style>
 table { font-size: 0.95rem; }
 </style>
+
+<!-- 0:15 -->
+
+
+---
+
+# What changed · deaths in red
+
+<div class="soft -mt-2 mb-4">Testers expected deaths in red, and the colour changed with the metric (T1)</div>
+
+<div class="grid grid-cols-2 gap-6 items-start">
+<div>
+  <img src="/img/chg_colour_before.png" class="shot" />
+  <div class="soft mt-1 text-center">Before</div>
+</div>
+<div>
+  <img src="/img/chg_colour_after.png" class="shot" />
+  <div class="soft mt-1 text-center">After: red = deaths, blue = events, in every chart</div>
+</div>
+</div>
+
+<!-- 0:20 -->
+
+---
+
+# What changed · the graph is built, not dumped
+
+<div class="soft -mt-2 mb-4">"Add all" put 33 groups on screen and made the graph confusing (T5)</div>
+
+<div class="grid grid-cols-2 gap-6 items-start">
+<div>
+  <img src="/img/chg_graph_before.png" class="shot h-80 mx-auto" />
+  <div class="soft mt-1 text-center">Before</div>
+</div>
+<div>
+  <img src="/img/chg_graph_after.png" class="shot h-80 mx-auto" />
+  <div class="soft mt-1 text-center">After: it opens with the largest factions, and groups are added from the rivals or the search</div>
+</div>
+</div>
+
+<!-- 0:20 -->
+
+---
+
+# What changed · a hint to scroll
+
+<div class="soft -mt-2 mb-4">Testers did not see the charts under the map (T2)</div>
+
+<div class="flex flex-col gap-4">
+<div>
+  <img src="/img/chg_hint_before.png" class="shot" />
+  <div class="soft mt-1 text-center">Before</div>
+</div>
+<div>
+  <img src="/img/chg_hint_after.png" class="shot" />
+  <div class="soft mt-1 text-center">After: a "Scroll for more" button while there is more below</div>
+</div>
+</div>
+
+<!-- 0:15 -->
+
+---
+
+# What changed · search in the comparison
+
+<div class="soft -mt-2 mb-4">Heuristic evaluation, severity 3: no search to add groups to the comparison of View 2</div>
+
+<div class="grid grid-cols-2 gap-10 items-start">
+<div>
+  <img src="/img/chg_search_before.png" class="shot h-72 mx-auto" />
+  <div class="soft mt-1 text-center">Before: scroll a list of 33 groups</div>
+</div>
+<div>
+  <img src="/img/chg_search_after.png" class="shot h-72 mx-auto" />
+  <div class="soft mt-1 text-center">After: type to find a group; the picked ones stay on top</div>
+</div>
+</div>
 
 <!-- 0:15 -->
 
