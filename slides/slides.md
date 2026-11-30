@@ -259,7 +259,7 @@ Ceará explodes in 2017–2021, then the violence moves across the North-East an
 
 # User tests
 
-<div class="soft -mt-2 mb-3">3 participants (DETI students) · 7 tasks · ease from 1 to 5 · every participant did every task</div>
+<div class="soft -mt-2 mb-3">3 participants (informatics students) · 7 tasks · ease from 1 to 5 · every participant did every task</div>
 
 <div class="grid grid-cols-[2.4fr_1fr] gap-6 items-start">
 <div>
@@ -294,26 +294,6 @@ td, th { padding: 0.2rem 0.5rem !important; }
 
 ---
 
-# Heuristic evaluation
-
-<div class="soft -mt-2 mb-4">Forsell & Johansson (2010) heuristics · Nielsen severity 0–4 · 2 evaluators (the authors) · 5 problems, 4 of them on orientation and help</div>
-
-| Sev. | Heuristic | Problem | What we did |
-|---|---|---|---|
-| **3** | Orientation &amp; help | No description of the slider modes and Play | **Fixed**: a line under the slider explains each one |
-| **3** | Orientation &amp; help | No search to add groups to the comparison (View 2) | **Fixed**: the same search box as the graph |
-| **2** | Orientation &amp; help | Play over a period did not make sense | **Fixed**: it plays from the first year to the last |
-| **2** | Orientation &amp; help | No undo / redo | Kept: easy to undo by hand, and *Reset all* |
-| **1** | Spatial organization | "Who a group fought" leaves blank space | Kept |
-
-<style>
-table { font-size: 0.95rem; }
-</style>
-
-<!-- 0:15 -->
-
----
-
 # What testers told us, and what changed
 
 | What testers said | What changed |
@@ -331,6 +311,26 @@ table { font-size: 0.95rem; }
 <style>
 table { font-size: 0.8rem; }
 td, th { padding: 0.15rem 0.5rem !important; }
+</style>
+
+<!-- 0:15 -->
+
+---
+
+# Heuristic evaluation
+
+<div class="soft -mt-2 mb-4">Forsell & Johansson (2010) heuristics · Nielsen severity 0–4 · 2 evaluators (the authors) · 5 problems, 4 of them on orientation and help</div>
+
+| Sev. | Heuristic | Problem | What we did |
+|---|---|---|---|
+| **3** | Orientation &amp; help | No description of the slider modes and Play | **Fixed**: a line under the slider explains each one |
+| **3** | Orientation &amp; help | No search to add groups to the comparison (View 2) | **Fixed**: the same search box as the graph |
+| **2** | Orientation &amp; help | Play over a period did not make sense | **Fixed**: it plays from the first year to the last |
+| **2** | Orientation &amp; help | No undo / redo | Kept: easy to undo by hand, and *Reset all* |
+| **1** | Spatial organization | "Who a group fought" leaves blank space | Kept |
+
+<style>
+table { font-size: 0.95rem; }
 </style>
 
 <!-- 0:15 -->
